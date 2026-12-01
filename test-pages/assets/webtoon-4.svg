@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1600" viewBox="0 0 720 1600">
+  <rect width="720" height="1600" fill="#fbcfe8"/>
+  <rect x="60" y="120" width="600" height="560" rx="8" fill="#ffffff" stroke="#334155" stroke-width="4"/>
+  <rect x="60" y="900" width="600" height="560" rx="8" fill="#ffffff" stroke="#334155" stroke-width="4"/>
+  <text x="696" y="1584" font-size="22" font-family="sans-serif" text-anchor="end" fill="#64748b">strip 4</text>
+  <ellipse cx="360" cy="400" rx="220" ry="100" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="360" y="412" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">고마워!</text>
+  <ellipse cx="360" cy="1180" rx="220" ry="100" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="360" y="1192" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">다음에 또 보자.</text>
+</svg>

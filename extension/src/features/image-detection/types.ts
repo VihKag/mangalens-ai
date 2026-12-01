@@ -20,8 +20,6 @@ export interface DetectedImage {
   rendered: Size;
   /** natural.width / rendered.width — >1 nghĩa là ảnh bị thu nhỏ khi hiển thị. */
   scale: number;
-  /** Có phần nào của ảnh đang nằm trong khung nhìn không. */
-  isInViewport: boolean;
   /** Ảnh đến từ origin khác trang → canvas sẽ bị "tainted" nếu vẽ trực tiếp. */
   isCrossOrigin: boolean;
 }

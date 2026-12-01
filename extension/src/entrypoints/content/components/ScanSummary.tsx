@@ -6,9 +6,13 @@ import {
   type SkipReason,
 } from '@/features/image-detection/types';
 
+import type { ScanStats } from '../useImageScan';
+
 interface ScanSummaryProps {
   result: ScanResult | null;
   info: ScanInfo | null;
+  stats: ScanStats | null;
+  visibleIds: ReadonlySet<string>;
   onRescan: () => void;
 }
 
@@ -21,8 +25,26 @@ function countByReason(result: ScanResult): Partial<Record<SkipReason, number>> 
   return counts;
 }
 
+/** [1, 2, 3, 5, 7, 8] → "1–3, 5, 7–8" */
+function formatRanges(numbers: readonly number[]): string {
+  const parts: string[] = [];
+  let start = numbers[0];
+  let prev = start;
+  for (const n of [...numbers.slice(1), Number.NaN]) {
+    if (start === undefined || prev === undefined) break;
+    if (n === prev + 1) {
+      prev = n;
+      continue;
+    }
+    parts.push(start === prev ? `${start}` : `${start}–${prev}`);
+    start = n;
+    prev = n;
+  }
+  return parts.join(', ');
+}
+
 /** Tóm tắt kết quả quét ảnh trong panel. */
-export function ScanSummary({ result, info, onRescan }: ScanSummaryProps) {
+export function ScanSummary({ result, info, stats, visibleIds, onRescan }: ScanSummaryProps) {
   if (result === null) {
     return <p className="mt-3 text-xs text-slate-500">Đang quét ảnh…</p>;
   }
@@ -33,6 +55,11 @@ export function ScanSummary({ result, info, onRescan }: ScanSummaryProps) {
     .join(', ');
   const crossOriginCount = result.images.filter((image) => image.isCrossOrigin).length;
   const triggerText = info?.triggers.map((trigger) => SCAN_TRIGGER_LABEL[trigger]).join(', ');
+
+  // Số thứ tự (1-based, theo thứ tự trong trang) của các ảnh đang nhìn thấy.
+  const visiblePositions = result.images
+    .map((image, index) => (visibleIds.has(image.id) ? index + 1 : null))
+    .filter((position): position is number => position !== null);
 
   return (
     <div className="mt-3 rounded-lg border border-slate-200 p-3">
@@ -50,6 +77,13 @@ export function ScanSummary({ result, info, onRescan }: ScanSummaryProps) {
         </button>
       </div>
 
+      <p className="mt-1 text-xs font-medium text-slate-700">
+        {/* Số thứ tự tính trong các ảnh ĐÃ phát hiện (ảnh lazy chưa tải không được đếm). */}
+        {visiblePositions.length > 0
+          ? `Đang thấy: #${formatRanges(visiblePositions)} (trong ${result.images.length} ảnh đã phát hiện)`
+          : 'Không có ảnh truyện nào trên màn hình'}
+      </p>
+
       <ul className="mt-1 space-y-0.5 text-xs text-slate-500">
         <li>
           Bỏ qua {result.skipped.length}
@@ -62,7 +96,11 @@ export function ScanSummary({ result, info, onRescan }: ScanSummaryProps) {
             {triggerText && ` · do ${triggerText}`}
           </li>
         )}
-        <li>{result.durationMs} ms · chi tiết: F12 → Console</li>
+        {stats && (
+          <li>
+            Quét {stats.lastMs} ms (TB {stats.avgMs} · max {stats.maxMs}) · chi tiết: F12 → Console
+          </li>
+        )}
       </ul>
     </div>
   );

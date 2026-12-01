@@ -7,7 +7,7 @@
  *  - ảnh tải sau (lazy-load, cuộn tới mới có) → Phase 2.2 quét lại tự động
  *  - ảnh nền CSS (background-image), <canvas>, ảnh trong iframe / shadow DOM của trang
  */
-import { getImageId } from './imageId';
+import { getImageId } from './imageRegistry';
 import { IMAGE_FILTER, type DetectedImage, type ScanInfo, type ScanResult, type SkipReason } from './types';
 
 /** Phân loại một <img>. Trả về lý do bị loại, hoặc null nếu là ảnh truyện. */
@@ -45,10 +45,6 @@ function isCrossOrigin(src: string): boolean {
   }
 }
 
-function isInViewport(rect: DOMRect): boolean {
-  return rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth;
-}
-
 export function scanImages(root: ParentNode = document): ScanResult {
   const startedAt = performance.now();
   const images: DetectedImage[] = [];
@@ -72,7 +68,6 @@ export function scanImages(root: ParentNode = document): ScanResult {
       natural: { width: img.naturalWidth, height: img.naturalHeight },
       rendered: { width: Math.round(rect.width), height: Math.round(rect.height) },
       scale: Math.round((img.naturalWidth / rect.width) * 100) / 100,
-      isInViewport: isInViewport(rect),
       isCrossOrigin: isCrossOrigin(src),
     });
   }
@@ -80,25 +75,30 @@ export function scanImages(root: ParentNode = document): ScanResult {
   return { images, skipped, durationMs: Math.round((performance.now() - startedAt) * 10) / 10 };
 }
 
+const LOG_ROW_LIMIT = 50;
+
 /** In kết quả ra Console dạng bảng — tiện kiểm tra khi phát triển. */
 export function logScanResult(result: ScanResult, info?: ScanInfo): void {
   const prefix = info ? `#${info.scanCount} (${info.triggers.join(', ')}) ` : '';
   console.groupCollapsed(
     `[MangaLens] Quét ảnh ${prefix}: ${result.images.length} ảnh truyện, ${result.skipped.length} bị loại (${result.durationMs} ms)`,
   );
+  // console.table với hàng trăm dòng rất chậm khi DevTools đang mở → chỉ in 50 dòng đầu.
+  if (result.images.length > LOG_ROW_LIMIT) {
+    console.info(`(chỉ hiện ${LOG_ROW_LIMIT}/${result.images.length} ảnh đầu tiên)`);
+  }
   console.table(
-    result.images.map((image) => ({
+    result.images.slice(0, LOG_ROW_LIMIT).map((image) => ({
       id: image.id,
       hiển_thị: `${image.rendered.width}×${image.rendered.height}`,
       gốc: `${image.natural.width}×${image.natural.height}`,
       scale: image.scale,
-      trong_viewport: image.isInViewport,
       cross_origin: image.isCrossOrigin,
       src: image.src.slice(-60),
     })),
   );
   if (result.skipped.length > 0) {
-    console.table(result.skipped.map((s) => ({ lý_do: s.reason, src: s.src.slice(-60) })));
+    console.table(result.skipped.slice(0, LOG_ROW_LIMIT).map((s) => ({ lý_do: s.reason, src: s.src.slice(-60) })));
   }
   console.groupEnd();
 }

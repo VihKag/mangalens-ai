@@ -43,7 +43,13 @@ export function ContentApp({ onClose }: ContentAppProps) {
         </button>
       </div>
 
-      <ScanSummary result={scan.result} info={scan.info} onRescan={scan.rescanNow} />
+      <ScanSummary
+        result={scan.result}
+        info={scan.info}
+        stats={scan.stats}
+        visibleIds={scan.visibleIds}
+        onRescan={scan.rescanNow}
+      />
 
       <dl className="mt-3 flex justify-between text-xs">
         <dt className="text-slate-500">Phong cách dịch</dt>

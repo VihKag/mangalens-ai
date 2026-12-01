@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MangaLens test — Webtoon dài</title>
+    <style>
+      body {
+        margin: 0;
+        background: #0f172a;
+        font-family: system-ui, sans-serif;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        padding: 8px 12px;
+        background: #1e293b;
+        color: #e2e8f0;
+        font-size: 14px;
+      }
+      .toolbar a {
+        color: #93c5fd;
+        margin-right: 10px;
+      }
+      /* Webtoon: các dải ảnh xếp sát nhau, không khoảng cách */
+      #strips img {
+        display: block;
+        width: 100%;
+        max-width: 720px;
+        height: auto;
+        margin: 0 auto;
+        aspect-ratio: 720 / 1600; /* giữ chỗ đúng tỷ lệ trước khi ảnh tải (tránh trang "nhảy") */
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Tham số URL:
+        ?count=150   số dải ảnh (mặc định 150, thử 300)
+        ?lazy=0      tải TẤT CẢ ảnh ngay (mặc định lazy=1: loading="lazy")
+      Ví dụ: http://127.0.0.1:5500/webtoon-long.html?count=300&lazy=0
+    -->
+    <div class="toolbar">
+      <span id="info"></span> ·
+      <a href="?count=150">150 lazy</a>
+      <a href="?count=300">300 lazy</a>
+      <a href="?count=300&lazy=0">300 tải hết</a>
+    </div>
+    <div id="strips"></div>
+
+    <script>
+      const params = new URLSearchParams(location.search);
+      const count = Math.min(Number(params.get('count')) || 150, 1000);
+      const lazy = params.get('lazy') !== '0';
+      document.getElementById('info').textContent = `${count} dải ảnh · ${lazy ? 'lazy-load' : 'tải hết ngay'}`;
+
+      const container = document.getElementById('strips');
+      const fragment = document.createDocumentFragment();
+      for (let i = 1; i <= count; i++) {
+        const img = document.createElement('img');
+        if (lazy) img.loading = 'lazy';
+        img.src = `assets/webtoon-${((i - 1) % 4) + 1}.svg?n=${i}`;
+        img.alt = `strip ${i}`;
+        img.width = 720;
+        img.height = 1600;
+        fragment.append(img);
+      }
+      container.append(fragment);
+    </script>
+  </body>
+</html>

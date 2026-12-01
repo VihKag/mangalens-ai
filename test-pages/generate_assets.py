@@ -87,6 +87,30 @@ PAGES = {
 }
 
 
+def webtoon_strip(index, tint, bubbles, w=720, h=1600):
+    """Một dải webtoon dọc (cuộn liên tục, không chia khung như manga)."""
+    body = [
+        f'<rect width="{w}" height="{h}" fill="{tint}"/>',
+        f'<rect x="60" y="120" width="{w - 120}" height="560" rx="8" fill="#ffffff" stroke="#334155" stroke-width="4"/>',
+        f'<rect x="60" y="900" width="{w - 120}" height="560" rx="8" fill="#ffffff" stroke="#334155" stroke-width="4"/>',
+        f'<text x="{w - 24}" y="{h - 16}" font-size="22" font-family="sans-serif" text-anchor="end" fill="#64748b">strip {index}</text>',
+        *bubbles,
+    ]
+    inner = "\n  ".join(body)
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">\n  {inner}\n</svg>\n'
+
+
+# 4 dải webtoon tiếng Hàn — trang webtoon-long.html dùng lặp lại (kèm ?n=… để mỗi ảnh là URL riêng).
+PAGES.update(
+    {
+        "webtoon-1.svg": webtoon_strip(1, "#fde68a", [bubble(360, 400, 220, 100, ["여기가 어디야?"]), bubble(360, 1180, 200, 90, ["몰라…"])]),
+        "webtoon-2.svg": webtoon_strip(2, "#bfdbfe", [bubble(300, 380, 200, 110, ["빨리 와!", "늦었어!"]), bubble(420, 1200, 200, 90, ["잠깐만!"])]),
+        "webtoon-3.svg": webtoon_strip(3, "#bbf7d0", [bubble(380, 420, 230, 100, ["배고파…"]), bubble(330, 1160, 220, 100, ["밥 먹으러 가자."])]),
+        "webtoon-4.svg": webtoon_strip(4, "#fbcfe8", [bubble(360, 400, 220, 100, ["고마워!"]), bubble(360, 1180, 220, 100, ["다음에 또 보자."])]),
+    }
+)
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     for name, svg in PAGES.items():

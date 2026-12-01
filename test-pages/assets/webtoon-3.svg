@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1600" viewBox="0 0 720 1600">
+  <rect width="720" height="1600" fill="#bbf7d0"/>
+  <rect x="60" y="120" width="600" height="560" rx="8" fill="#ffffff" stroke="#334155" stroke-width="4"/>
+  <rect x="60" y="900" width="600" height="560" rx="8" fill="#ffffff" stroke="#334155" stroke-width="4"/>
+  <text x="696" y="1584" font-size="22" font-family="sans-serif" text-anchor="end" fill="#64748b">strip 3</text>
+  <ellipse cx="380" cy="420" rx="230" ry="100" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="380" y="432" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">배고파…</text>
+  <ellipse cx="330" cy="1160" rx="220" ry="100" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="330" y="1172" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">밥 먹으러 가자.</text>
+</svg>

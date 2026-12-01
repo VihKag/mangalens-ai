@@ -86,6 +86,13 @@ Mở `http://127.0.0.1:5500/images-dynamic.html`, KHÔNG cuộn, Alt+Shift+L.
 - [ ] G7. Kéo đổi kích thước cửa sổ Chrome → lần quét tăng, lý do "đổi kích thước cửa sổ".
 - [ ] G8. Bấm ✕ đóng panel → bấm "+ Thêm 1 trang" vài lần → Console KHÔNG có dòng `[MangaLens] Quét ảnh` mới.
 
+### H. Webtoon dài & hiệu năng (2.3)
+- [ ] H1. Mở `http://127.0.0.1:5500/webtoon-long.html?count=300&lazy=0`, đợi tải xong, Alt+Shift+L → **300 ảnh truyện**; dòng "Quét … ms (TB … · max …)": max **< 16 ms**.
+- [ ] H2. Cuộn chậm → dòng "Đang thấy: #…" đổi theo ngay (không cần chờ quét lại, số lần quét KHÔNG tăng khi chỉ cuộn).
+- [ ] H3. FPS khi cuộn: F12 → Ctrl+Shift+P → gõ "Show frame rendering stats" → cuộn nhanh liên tục: FPS gần như nhau khi panel mở và khi panel đóng.
+- [ ] H4. Mở `…/webtoon-long.html?count=300` (lazy), Alt+Shift+L ở đầu trang → chỉ vài ảnh được phát hiện, phần lớn "chưa tải xong". Cuộn xuống từ từ → số ảnh tăng dần, số lần quét tăng ≤ ~1 lần/giây khi cuộn liên tục.
+- [ ] H5. Hết trang test: chạy lại G1 và F1 → kết quả không đổi so với trước.
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|

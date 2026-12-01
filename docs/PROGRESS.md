@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 2 — Webpage Image Detection (Phase 1 hoàn tất + commit 6356766)
-- **Bước vừa xong:** 2.2 — Ảnh động & lazy-load, tự quét lại (user test OK, đã commit)
-- **Bước tiếp theo:** 2.3 — Trang test webtoon dài + hiệu năng khi cuộn
+- **Bước vừa xong:** 2.3 — Webtoon dài + theo dõi ảnh đang nhìn thấy (user test OK, đã commit)
+- **Bước tiếp theo:** 2.4 — Hover highlight + click chọn ảnh
 - **Git:** branch `main`, commit đầu tiên = toàn bộ Phase 1. Từ Phase 2: mỗi bước một commit (Conventional Commits)
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
@@ -87,6 +87,7 @@ mangalens-ai/
 │  ├─ hostile-css.html             # trang CSS xấu để test cách ly Shadow DOM
 │  ├─ images-basic.html            # 8 case phát hiện ảnh (nhỏ, ẩn, hỏng, lazy, cross-origin…)
 │  ├─ images-dynamic.html          # thêm/xoá/đổi ảnh, burst 10 ảnh, lazy kiểu data-src
+│  ├─ webtoon-long.html            # ?count=150|300, ?lazy=0 — webtoon dài để đo hiệu năng
 │  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH tự vẽ, icon, avatar)
 │  ├─ assets/                      # ảnh SVG test
 │  └─ fake-backend/health          # file JSON giả lập GET /health
@@ -106,7 +107,7 @@ mangalens-ai/
    │  │     ├─ index.html, main.tsx, App.tsx
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
    │  ├─ background/               # activateTab.ts, healthCheck.ts
-   │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageId.ts, watchImages.ts
+   │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
    │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
@@ -135,7 +136,7 @@ mangalens-ai/
 - Phase 7: cần `optional_host_permissions` để fetch ảnh gốc (xin quyền lúc runtime).
 - Icon extension vẫn là icon mặc định của template.
 - Scanner chưa thấy: ảnh nền CSS, `<canvas>` (một số reader chống tải ảnh vẽ bằng canvas), ảnh trong iframe hoặc shadow DOM của trang.
-- `isInViewport` chỉ đúng tại thời điểm quét (không quét lại khi cuộn) — xem lại ở 2.3.
+- Ảnh lazy chưa tải bị tính "chưa tải xong" (không phải ảnh truyện) → số thứ tự "Đang thấy #…" chỉ tính trong ảnh đã phát hiện. Nếu cần tổng số trang thật (kể cả chưa tải) → cân nhắc ở Phase 9 (batch / webtoon).
 - Test cross-origin không cần Internet: mở trang bằng `127.0.0.1:5500`, ảnh tải từ `localhost:5500` → khác origin.
 - Câu hỏi coordinate mapping (DPR/zoom/CSS scale) để dành tới Phase 3.
 - `D:\StudioCode\.claude\launch.json` có config `mangalens-popup-preview` (python http.server phục vụ `.output/chrome-mv3`) — chỉ dùng để Claude xem trước UI.
@@ -146,7 +147,7 @@ mangalens-ai/
 |---|---|
 | 2.1 ✅ | Image scanner `src/features/image-detection/` (`scanImages`, `getImageId` bằng WeakMap, ngưỡng `IMAGE_FILTER` minSide 100 / area 40 000 px²); lý do loại: not-loaded / broken / hidden (`checkVisibility`) / too-small; panel hiện số ảnh + nút Quét lại + `console.table`; trang test `test-pages/images-basic.html` + ảnh SVG tự sinh (`generate_assets.py`) |
 | 2.2 ✅ | `watchImages` tự quét lại: `MutationObserver` (thêm/xoá `<img>`, đổi `src`/`srcset`), `load`/`error` ở pha capture, `resize`; gộp tín hiệu bằng `lib/scheduler.ts` (debounce 200 ms + maxWait 1000 ms); watcher chạy khi panel mở, dừng khi đóng; lý do loại mới `placeholder` (file gốc < 50 px bị kéo giãn — GIF 1×1 của lazy-load); panel hiện số lần quét + nguyên nhân; trang test `images-dynamic.html` |
-| 2.3 | Trang test webtoon dài (ảnh placeholder tự sinh) + hiệu năng khi cuộn |
+| 2.3 ✅ | `imageRegistry.ts` (id ↔ element qua WeakMap + WeakRef); `trackVisibility.ts` dùng IntersectionObserver (không nghe `scroll`) → panel "Đang thấy: #…"; bỏ trường `isInViewport` (chỉ đúng lúc quét); panel hiện thời gian quét last/TB/max; `console.table` giới hạn 50 dòng; trang `webtoon-long.html` (?count, ?lazy) + 4 dải SVG tiếng Hàn. Đo trong preview: quét 300 ảnh TB 5.4 ms, max 8.2 ms (< 1 frame 16 ms) |
 | 2.4 | Hover highlight + click chọn ảnh (overlay trong Shadow DOM); cân nhắc đưa Zustand vào |
 | 2.5 | Message `content:getImages` → popup hiển thị số ảnh phát hiện |
 | 2.6 | Ghi nhận ảnh cross-origin (chỉ để biết; MVP vẫn chụp bằng captureVisibleTab) |
