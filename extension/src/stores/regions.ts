@@ -48,6 +48,8 @@ export interface RegionState {
   captures: Record<string, RegionCapture>;
   /** Đang chụp → giấu toàn bộ UI MangaLens để không lọt vào ảnh chụp màn hình. */
   isCapturing: boolean;
+  /** Vùng đang được xem ảnh chụp cỡ lớn (lightbox); null = đóng. */
+  previewRegionId: string | null;
 
   startDrawing: () => void;
   stopDrawing: () => void;
@@ -59,6 +61,9 @@ export interface RegionState {
   updateRegion: (id: string, geometry: Pick<Region, 'x' | 'y' | 'width' | 'height'>) => void;
   setCapture: (id: string, capture: RegionCapture) => void;
   setCapturing: (isCapturing: boolean) => void;
+  setPreview: (id: string | null) => void;
+  /** Xoá một vùng (và ảnh chụp của nó). */
+  removeRegion: (id: string) => void;
   clearRegions: () => void;
   /** Sau mỗi lần quét: xoá vùng thuộc ảnh không còn trên trang. */
   pruneRegions: (detectedIds: ReadonlySet<string>) => void;
@@ -79,6 +84,7 @@ export const useRegions = create<RegionState>()((set) => ({
   activeRegionId: null,
   captures: {},
   isCapturing: false,
+  previewRegionId: null,
 
   startDrawing: () => set({ isDrawing: true }),
   stopDrawing: () => set({ isDrawing: false, draft: null, activeRegionId: null }),
@@ -100,7 +106,18 @@ export const useRegions = create<RegionState>()((set) => ({
     }),
   setCapture: (id, capture) => set((state) => ({ captures: { ...state.captures, [id]: capture } })),
   setCapturing: (isCapturing) => set({ isCapturing }),
-  clearRegions: () => set({ regions: [], draft: null, activeRegionId: null, captures: {} }),
+  setPreview: (previewRegionId) => set({ previewRegionId }),
+  removeRegion: (id) =>
+    set((state) => {
+      const { [id]: _removedCapture, ...captures } = state.captures;
+      return {
+        regions: state.regions.filter((region) => region.id !== id),
+        captures,
+        activeRegionId: state.activeRegionId === id ? null : state.activeRegionId,
+        previewRegionId: state.previewRegionId === id ? null : state.previewRegionId,
+      };
+    }),
+  clearRegions: () => set({ regions: [], draft: null, activeRegionId: null, captures: {}, previewRegionId: null }),
   pruneRegions: (detectedIds) =>
     set((state) => {
       const regions = state.regions.filter((region) => detectedIds.has(region.imageId));
@@ -108,6 +125,7 @@ export const useRegions = create<RegionState>()((set) => ({
       return {
         regions,
         captures: Object.fromEntries(Object.entries(state.captures).filter(([id]) => keptIds.has(id))),
+        previewRegionId: state.previewRegionId !== null && keptIds.has(state.previewRegionId) ? state.previewRegionId : null,
         draft: state.draft !== null && detectedIds.has(state.draft.imageId) ? state.draft : null,
         activeRegionId: regions.some((region) => region.id === state.activeRegionId) ? state.activeRegionId : null,
       };

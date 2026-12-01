@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 
 import { activateTab } from '@/background/activateTab';
-import { captureRegion } from '@/background/captureRegion';
+import { captureRegions } from '@/background/captureRegion';
 import { checkBackendHealth } from '@/background/healthCheck';
 import { registerHandlers } from '@/messaging/core';
 
@@ -21,7 +21,7 @@ export default defineBackground(() => {
     'bg:healthCheck': () => checkBackendHealth(),
     'bg:activateTab': ({ tabId }) => activateTab(tabId),
     // sender.tab = tab của content script gửi yêu cầu → chụp đúng cửa sổ đó.
-    'bg:captureRegion': (request, sender) => captureRegion(request, sender),
+    'bg:captureRegions': (request, sender) => captureRegions(request, sender),
   });
 
   // Phím tắt kích hoạt trực tiếp (không mở popup). Nhấn phím tắt cũng cấp activeTab.

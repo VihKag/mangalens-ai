@@ -147,7 +147,10 @@ export function startRegionMode(options: HitTestOptions): () => void {
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape') return;
     block(event);
-    if (drag !== null) {
+    // Esc ưu tiên: đóng ảnh xem lớn → huỷ vùng đang kéo → thoát chế độ.
+    if (store.getState().previewRegionId !== null) {
+      store.getState().setPreview(null);
+    } else if (drag !== null) {
       drag = null;
       store.getState().setDraft(null); // Esc lần 1: huỷ vùng đang kéo
     } else {

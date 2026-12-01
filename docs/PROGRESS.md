@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 3 — Region Selection (Phase 2 HOÀN TẤT 2026-12-01, user test OK)
-- **Bước vừa xong:** 3.4 — Chụp vùng: `bg:captureRegion` (user test OK, đã commit)
-- **Bước tiếp theo:** 3.5 — Xem trước / tải xuống / chụp nhiều vùng (hoàn thiện UI ảnh chụp)
+- **Bước vừa xong:** 3.5 — Danh sách vùng, chụp tất cả (gom theo màn hình), xem ảnh lớn (user test OK, đã commit)
+- **Bước tiếp theo:** 3.6 — Phím tắt, test zoom/DPR, tổng kết Phase 3
 - **Git:** branch `main`. Phase 1 = 1 commit (6356766); Phase 2: mỗi bước một commit (Conventional Commits) — 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
@@ -37,6 +37,7 @@ Quyết định phát sinh trong Phase 1–2:
 | D16 | Unit test bằng **Vitest 4.1.12** + `WxtVitest()` cho hàm thuần (geometry, coordinates); `npm run check` = compile + test + build | Phép tính toạ độ dễ sai, khó soát bằng mắt; Vitest 4 là bản WXT dùng để tự test |
 | D18 | Tỉ lệ cắt ảnh chụp = `chiều rộng ảnh chụp ÷ window.innerWidth` (đo từ ảnh thật), không dùng thẳng devicePixelRatio | Chrome làm tròn kích thước ảnh chụp khi dpr lẻ (1.1, 1.25…) |
 | D19 | Giấu UI khi chụp bằng React (`isCapturing` → class `invisible` trên gốc của ContentApp), KHÔNG bằng style trên host | `:host { all: initial !important }` của WXT thắng mọi style (kể cả inline !important) đặt từ bên ngoài shadow root |
+| D20 | "Chụp tất cả" gom các vùng cùng nằm TRỌN trên màn hình vào MỘT lần `captureVisibleTab`, cách nhau ≥ 550 ms | Chrome giới hạn 2 lần chụp/giây; ít lần chụp = nhanh hơn, ít chớp UI hơn |
 | D17 | Device px làm tròn RA NGOÀI (floor trái/trên, ceil phải/dưới); natural px tính qua khung ảnh thực (object-fit/position, border, padding) | Không cắt mất nửa pixel chữ ở mép; vùng rơi vào viền trống của contain bị bỏ |
 
 ## Phiên bản (lock thực tế)
@@ -79,7 +80,7 @@ Quyết định phát sinh trong Phase 1–2:
 |---|---|---|
 | `bg:healthCheck` | popup → background | — → `{status, url, latencyMs?, error?}` |
 | `bg:activateTab` | popup → background | `{tabId}` → `{action: 'injected' \| 'shown'}` |
-| `bg:captureRegion` | content → background | `{rect (CSS px), viewportWidth}` → `{dataUrl (PNG), width, height, scale}` |
+| `bg:captureRegions` | content → background | `{rects[] (CSS px), viewportWidth}` → `{scale, crops[]: {dataUrl (PNG), width, height}}` — 1 lần chụp, nhiều mảnh |
 | `content:ping` | background → content | — → `{ready: true}` |
 | `content:show` | background → content | — → — |
 | `content:getImageStats` | popup → content | — → `PageImageStats` |
@@ -118,8 +119,8 @@ mangalens-ai/
    │  │  │  ├─ useRegionDrag.ts    # kéo di chuyển / đổi cỡ vùng (Pointer Capture)
    │  │  │  ├─ constants.ts        # CONTENT_UI_TAG, isOwnUi
    │  │  │  ├─ pageImageStats.ts   # trả lời content:getImageStats
-   │  │  │  ├─ regionCapture.ts    # cuộn, giấu UI, gửi bg:captureRegion
-   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates, RegionCapturePreview
+   │  │  │  ├─ regionCapture.ts    # gom vùng theo màn hình, cuộn, giấu UI, gửi bg:captureRegions
+   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates, RegionList, CaptureLightbox
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts, usePageImageStats.ts
    │  │  │  └─ components/        # BackendStatusBadge, PageImagesCard
@@ -206,7 +207,7 @@ watchImages (MutationObserver + load/error + resize, debounce 200 / maxWait 1000
 | 3.2 ✅ | `features/region-selection/geometry.ts` (hàm thuần `moveRegion`, `resizeRegion` — luôn tính từ vị trí lúc nhấn, kẹp 0–1, chừa tối thiểu 10 px); store: `activeRegionId`, `setActiveRegion`, `updateRegion` (vùng vừa vẽ tự thành vùng đang chỉnh); `useRegionDrag` dùng **Pointer Capture** (`setPointerCapture`) thay vì listener trên window; `RegionOverlay`: ở chế độ khoanh vùng thân vùng `pointer-events: auto` + cursor move, vùng đang chỉnh có 8 điểm nắm + kích thước; ngoài chế độ → `pointer-events: none` (click xuyên xuống trang); clip-path chỉ đặt khi cần cắt (tránh cắt nửa ngoài điểm nắm); nhãn V1 dời lên trên khung |
 | 3.3 ✅ | `features/region-selection/coordinates.ts`: `relativeToCss`, `cssToDevice` (× scale, làm tròn ra ngoài, kẹp theo kích thước ảnh chụp), `getRenderedImageBox` (fill/contain/cover/none/scale-down + object-position % / px + border + padding), `cssToNatural`, `readImageLayout`, `mapRegion`; panel hiện bảng toạ độ CSS / Device (×dpr) / Ảnh gốc của vùng đang chỉnh; Vitest (`vitest.config.ts`, 20 test cho geometry + coordinates); trang `images-coords.html` (5 case object-fit/padding). Kiểm chứng trong preview: contain → 0,0 800×1200; cover → 20,326 780×574 khớp tính tay |
 | 3.4 ✅ | `background/captureRegion.ts`: `captureVisibleTab(sender.tab.windowId, png)` (thử lại 1 lần khi vượt 2 lần/giây; lỗi quyền → hướng dẫn Alt+Shift+L) → `createImageBitmap` → `planCrop` (`features/region-selection/crop.ts`, tỉ lệ đo từ ảnh chụp) → `OffscreenCanvas.drawImage` → PNG → `lib/dataUrl.ts` (base64 theo khúc 32 KB); content `regionCapture.ts`: cuộn cửa sổ cho vùng lọt màn hình, cắt theo phần ảnh nhìn thấy (`partial` nếu bị che), giấu UI 2 frame rồi chụp; store `captures` (vùng đổi → xoá ảnh cũ) + `isCapturing`; panel: nút "📸 Chụp vùng Vn", ảnh xem trước + kích thước + Tải PNG. Kiểm chứng bằng ảnh chụp giả mã hoá toạ độ ×2: cắt đúng (200,296) 400×320, UI ẩn lúc chụp |
-| 3.5 | Hiện ảnh vùng đã cắt trong panel (xem trước) + tải xuống để kiểm tra độ chính xác |
+| 3.5 ✅ | Message đổi thành `bg:captureRegions` (rects[] → crops[], `cropToPng` dùng chung); `regionCapture.captureRegionsOnPage`: lặp "cuộn tới vùng đầu còn lại → gom mọi vùng thấy trọn → chụp 1 lần", báo tiến độ, lỗi theo từng vùng, đếm số lần chụp; store: `removeRegion`, `previewRegionId`; panel: `RegionList` (ảnh thu nhỏ, kích thước, ⚠ một phần, 📸 chụp lại, ✕ xoá, click → tới vùng + chọn) thay cho xem trước đơn; `CaptureLightbox` (ảnh lớn, Tải PNG, Esc đóng mà không thoát chế độ); panel có thanh cuộn khi cao hơn màn hình. Kiểm chứng: 3 vùng (2 cùng màn hình + 1 phải cuộn) → **2 lần chụp**, pixel V3 đúng (75, 671) |
 | 3.6 | Nhiều vùng, xoá từng vùng / xoá hết, phím tắt; test ở zoom 100/125/150% và DPR khác nhau |
 
 ## Tiếp tục trong cuộc hội thoại mới

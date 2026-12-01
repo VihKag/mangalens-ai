@@ -161,7 +161,7 @@ Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L.
 
 ### O. Chụp vùng (3.4)
 - [ ] O1. `npm run check` → `Tests 27 passed`.
-- [ ] O2. Trên `images-pick.html` (hoặc trang truyện thật): bật khoanh vùng, khoanh quanh một bong bóng thoại → bấm **📸 Chụp vùng V1** → UI MangaLens chớp tắt rất nhanh → panel hiện ảnh xem trước đúng nội dung bong bóng.
+- [ ] O2. Trên `images-pick.html` (hoặc trang truyện thật): bật khoanh vùng, khoanh quanh một bong bóng thoại → bấm **📸** ở dòng V1 trong danh sách (từ 3.5) → UI MangaLens chớp tắt rất nhanh → ảnh thu nhỏ đúng nội dung bong bóng.
 - [ ] O3. Ảnh xem trước KHÔNG có viền vàng, nhãn V1, hay panel lọt vào.
 - [ ] O4. Dòng dưới ảnh: kích thước ≈ kích thước vùng × tỉ lệ (zoom 100% trên màn hình 100% → `×1`). Bấm **Tải PNG** → file `mangalens-V1.png` mở ra đúng nội dung, chữ nét.
 - [ ] O5. Ctrl + (125%) → khoanh + chụp lại → `×1.25`, ảnh vẫn đúng chỗ, không lệch. Ctrl 0 để về 100%.
@@ -170,6 +170,16 @@ Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L.
 - [ ] O8. Di chuyển / đổi cỡ vùng sau khi chụp → ảnh xem trước biến mất (ảnh cũ không còn đúng), chụp lại được.
 - [ ] O9. Bấm Chụp liên tục nhanh 3–4 lần → không báo lỗi (tự chờ khi vượt giới hạn 2 lần/giây của Chrome).
 - [ ] O10. Trên ảnh cross-origin (Case 5 `images-basic.html` — "khoá pixel") → vẫn chụp được bình thường.
+
+### P. Danh sách vùng & chụp tất cả (3.5)
+- [ ] P1. Khoanh 2 vùng trên cùng một ảnh (cùng màn hình) + 1 vùng trên ảnh ở xa phía dưới → danh sách "Vùng (3)" hiện V1–V3, mỗi dòng "chưa chụp".
+- [ ] P2. Cuộn lên đầu trang → **📸 Chụp tất cả** → nút "Đang chụp 1/3… 3/3", trang tự cuộn tới vùng xa → dòng xanh "Đã chụp 3 vùng bằng **2** lần chụp màn hình".
+- [ ] P3. Mỗi dòng có ảnh thu nhỏ + kích thước px. Click ảnh thu nhỏ → ảnh lớn giữa màn hình, nền tối; Tải PNG hoạt động.
+- [ ] P4. Esc → đóng ảnh lớn, VẪN ở chế độ khoanh vùng (nút vẫn "Dừng khoanh vùng"). Esc lần nữa → thoát chế độ. Click nền tối cũng đóng ảnh lớn.
+- [ ] P5. Click tên vùng (V3) trong danh sách → trang cuộn tới V3, V3 có 8 điểm nắm (đang chỉnh).
+- [ ] P6. ✕ ở V2 → V2 biến mất khỏi trang và danh sách, V3 cũ thành V2 và vẫn giữ ảnh chụp.
+- [ ] P7. Di chuyển một vùng đã chụp → dòng đó về "Bấm 📸 để chụp" (ảnh cũ bị bỏ).
+- [ ] P8. Khoanh nhiều vùng (8–10) → panel có thanh cuộn, không tràn khỏi màn hình.
 
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |

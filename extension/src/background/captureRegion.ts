@@ -14,7 +14,7 @@ import { browser, type Browser } from 'wxt/browser';
 
 import { planCrop } from '@/features/region-selection/crop';
 import { blobToDataUrl } from '@/lib/dataUrl';
-import type { CaptureRegionRequest, CaptureRegionResult } from '@/messaging/protocol';
+import type { CaptureRegionsRequest, CaptureRegionsResult, CroppedImage } from '@/messaging/protocol';
 
 /** Chrome cho tối đa 2 lần captureVisibleTab mỗi giây. */
 const RATE_LIMIT_RETRY_MS = 600;
@@ -37,33 +37,42 @@ async function captureTab(windowId: number): Promise<string> {
   }
 }
 
-export async function captureRegion(
-  request: CaptureRegionRequest,
+/** Cắt một hình chữ nhật (pixel ảnh chụp) ra thành PNG. */
+async function cropToPng(bitmap: ImageBitmap, device: { x: number; y: number; width: number; height: number }): Promise<CroppedImage> {
+  if (device.width === 0 || device.height === 0) {
+    throw new Error('Vùng nằm ngoài phần trang đang hiển thị.');
+  }
+  const canvas = new OffscreenCanvas(device.width, device.height);
+  const context = canvas.getContext('2d');
+  if (context === null) throw new Error('Không tạo được canvas.');
+  // drawImage(nguồn, sx, sy, sw, sh, dx, dy, dw, dh): chép hình chữ nhật (sx,sy,sw,sh)
+  // của ảnh chụp vào góc (0,0) của canvas, giữ nguyên kích thước (không co giãn).
+  context.drawImage(bitmap, device.x, device.y, device.width, device.height, 0, 0, device.width, device.height);
+  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  return { dataUrl: await blobToDataUrl(blob), width: device.width, height: device.height };
+}
+
+/** Chụp tab MỘT lần, cắt từng vùng theo thứ tự trong `request.rects`. */
+export async function captureRegions(
+  request: CaptureRegionsRequest,
   sender: Browser.runtime.MessageSender,
-): Promise<CaptureRegionResult> {
+): Promise<CaptureRegionsResult> {
   const windowId = sender.tab?.windowId;
   if (windowId === undefined) throw new Error('Không xác định được tab cần chụp.');
+  if (request.rects.length === 0) throw new Error('Không có vùng nào để chụp.');
 
   const screenshotUrl = await captureTab(windowId);
   const bitmap = await createImageBitmap(await (await fetch(screenshotUrl)).blob());
   try {
-    const { scale, device } = planCrop(request.rect, request.viewportWidth, {
-      width: bitmap.width,
-      height: bitmap.height,
-    });
-    if (device.width === 0 || device.height === 0) {
-      throw new Error('Vùng nằm ngoài phần trang đang hiển thị.');
+    const screenshot = { width: bitmap.width, height: bitmap.height };
+    let scale = 1;
+    const crops: CroppedImage[] = [];
+    for (const rect of request.rects) {
+      const plan = planCrop(rect, request.viewportWidth, screenshot);
+      scale = plan.scale;
+      crops.push(await cropToPng(bitmap, plan.device));
     }
-
-    const canvas = new OffscreenCanvas(device.width, device.height);
-    const context = canvas.getContext('2d');
-    if (context === null) throw new Error('Không tạo được canvas.');
-    // drawImage(nguồn, sx, sy, sw, sh, dx, dy, dw, dh): chép hình chữ nhật (sx,sy,sw,sh)
-    // của ảnh chụp vào góc (0,0) của canvas, giữ nguyên kích thước (không co giãn).
-    context.drawImage(bitmap, device.x, device.y, device.width, device.height, 0, 0, device.width, device.height);
-
-    const blob = await canvas.convertToBlob({ type: 'image/png' });
-    return { dataUrl: await blobToDataUrl(blob), width: device.width, height: device.height, scale };
+    return { scale, crops };
   } finally {
     bitmap.close(); // giải phóng bộ nhớ bitmap ngay (ảnh chụp có thể vài MB)
   }

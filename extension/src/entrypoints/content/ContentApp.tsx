@@ -8,6 +8,7 @@ import { useImageSelection } from '@/stores/imageSelection';
 import { useRegions } from '@/stores/regions';
 import { TRANSLATION_STYLE_INFO, isTranslationStyle } from '@/types/settings';
 
+import { CaptureLightbox } from './components/CaptureLightbox';
 import { ImageHighlights } from './components/ImageHighlights';
 import { RegionControls } from './components/RegionControls';
 import { RegionOverlay } from './components/RegionOverlay';
@@ -66,7 +67,7 @@ export function ContentApp({ onClose }: ContentAppProps) {
       <div
         role="dialog"
         aria-label="MangaLens AI"
-        className="fixed right-4 bottom-4 z-[2147483647] w-72 rounded-xl border border-slate-200 bg-white p-4 font-sans text-sm text-slate-800 shadow-lg"
+        className="fixed right-4 bottom-4 z-[2147483647] max-h-[calc(100vh-32px)] w-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 font-sans text-sm text-slate-800 shadow-lg"
       >
         <div className="flex items-center gap-2">
           <div
@@ -97,6 +98,7 @@ export function ContentApp({ onClose }: ContentAppProps) {
           <dd className="font-medium">{TRANSLATION_STYLE_INFO[style.value].label}</dd>
         </dl>
       </div>
+      <CaptureLightbox />
     </div>
   );
 }
