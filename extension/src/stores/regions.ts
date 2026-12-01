@@ -28,12 +28,17 @@ export interface RegionState {
   regions: Region[];
   /** Vùng đang kéo dở (chưa thả chuột). */
   draft: Region | null;
+  /** Vùng đang được chỉnh (hiện 8 điểm nắm). Chỉ có ý nghĩa khi isDrawing. */
+  activeRegionId: string | null;
 
   startDrawing: () => void;
   stopDrawing: () => void;
   setDraft: (draft: Region | null) => void;
-  /** Lưu vùng đang kéo thành vùng chính thức. */
+  /** Lưu vùng đang kéo thành vùng chính thức (và chọn nó làm vùng đang chỉnh). */
   commitDraft: () => void;
+  setActiveRegion: (id: string | null) => void;
+  /** Cập nhật vị trí/kích thước một vùng (khi kéo di chuyển / đổi cỡ). */
+  updateRegion: (id: string, geometry: Pick<Region, 'x' | 'y' | 'width' | 'height'>) => void;
   clearRegions: () => void;
   /** Sau mỗi lần quét: xoá vùng thuộc ảnh không còn trên trang. */
   pruneRegions: (detectedIds: ReadonlySet<string>) => void;
@@ -51,16 +56,30 @@ export const useRegions = create<RegionState>()((set) => ({
   isDrawing: false,
   regions: [],
   draft: null,
+  activeRegionId: null,
 
   startDrawing: () => set({ isDrawing: true }),
-  stopDrawing: () => set({ isDrawing: false, draft: null }),
+  stopDrawing: () => set({ isDrawing: false, draft: null, activeRegionId: null }),
   setDraft: (draft) => set({ draft }),
   commitDraft: () =>
-    set((state) => (state.draft === null ? state : { regions: [...state.regions, state.draft], draft: null })),
-  clearRegions: () => set({ regions: [], draft: null }),
-  pruneRegions: (detectedIds) =>
+    set((state) =>
+      state.draft === null
+        ? state
+        : { regions: [...state.regions, state.draft], draft: null, activeRegionId: state.draft.id },
+    ),
+  setActiveRegion: (activeRegionId) => set({ activeRegionId }),
+  updateRegion: (id, geometry) =>
     set((state) => ({
-      regions: state.regions.filter((region) => detectedIds.has(region.imageId)),
-      draft: state.draft !== null && detectedIds.has(state.draft.imageId) ? state.draft : null,
+      regions: state.regions.map((region) => (region.id === id ? { ...region, ...geometry } : region)),
     })),
+  clearRegions: () => set({ regions: [], draft: null, activeRegionId: null }),
+  pruneRegions: (detectedIds) =>
+    set((state) => {
+      const regions = state.regions.filter((region) => detectedIds.has(region.imageId));
+      return {
+        regions,
+        draft: state.draft !== null && detectedIds.has(state.draft.imageId) ? state.draft : null,
+        activeRegionId: regions.some((region) => region.id === state.activeRegionId) ? state.activeRegionId : null,
+      };
+    }),
 }));

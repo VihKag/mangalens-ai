@@ -139,6 +139,18 @@ Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L.
 - [ ] L10. "Xoá hết vùng" → hết khung, "Vùng đã khoanh: 0". Đóng panel ✕ khi đang khoanh → click ảnh hoạt động bình thường.
 - [ ] L11. Trên `images-dynamic.html`: khoanh vùng trên trang vừa thêm rồi "− Xoá trang cuối" → vùng đó tự mất.
 
+### M. Di chuyển & đổi cỡ vùng (3.2)
+Ở chế độ khoanh vùng trên `images-pick.html`:
+- [ ] M1. Vẽ một vùng → vùng vừa vẽ có viền đậm + **8 ô vuông trắng** (4 góc, 4 cạnh) + kích thước ở góc dưới phải.
+- [ ] M2. Rê chuột lên thân vùng → con trỏ ✥ (move); lên điểm nắm → con trỏ mũi tên đổi cỡ (↔ ↕ ⤡ ⤢) đúng hướng.
+- [ ] M3. Kéo thân vùng → vùng di chuyển, giữ nguyên kích thước, KHÔNG tạo vùng mới, không chuyển trang (Case B).
+- [ ] M4. Kéo vùng ra quá mép ảnh → vùng dừng sát mép, không lòi ra ngoài.
+- [ ] M5. Kéo từng điểm nắm (góc + cạnh) → chỉ các cạnh tương ứng di chuyển; kéo ra ngoài ảnh → cạnh dừng ở mép ảnh.
+- [ ] M6. Kéo cạnh trên xuống quá cạnh dưới → vùng còn mỏng ~10 px, không lộn ngược.
+- [ ] M7. Vẽ vùng thứ 2 → điểm nắm chuyển sang vùng mới; click vùng cũ → điểm nắm quay về vùng cũ.
+- [ ] M8. Kéo điểm nắm rồi thả chuột NGOÀI cửa sổ Chrome → vùng dừng đúng chỗ, không bị "dính" theo chuột.
+- [ ] M9. Esc thoát chế độ → hết điểm nắm; click lên vùng ở Case B → link của trang chạy (URL thành `#next`).
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|

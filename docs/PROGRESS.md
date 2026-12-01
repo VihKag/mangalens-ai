@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 3 — Region Selection (Phase 2 HOÀN TẤT 2026-12-01, user test OK)
-- **Bước vừa xong:** 3.1 — Chế độ khoanh vùng: kéo chuột trên ảnh (user test OK, đã commit)
-- **Bước tiếp theo:** 3.2 — Resize (8 handle) + di chuyển vùng
+- **Bước vừa xong:** 3.2 — Di chuyển + đổi cỡ vùng bằng 8 điểm nắm (user test OK, đã commit)
+- **Bước tiếp theo:** 3.3 — Hệ toạ độ: tương đối → CSS px / device px / natural px
 - **Git:** branch `main`. Phase 1 = 1 commit (6356766); Phase 2: mỗi bước một commit (Conventional Commits) — 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
@@ -108,6 +108,7 @@ mangalens-ai/
    │  │  │  ├─ ContentApp.tsx      # panel góc phải dưới
    │  │  │  ├─ useImageScan.ts     # bật/tắt watchImages theo vòng đời panel
    │  │  │  ├─ useLayoutTick.ts    # render lại khi scroll/resize (cho khung viền)
+   │  │  │  ├─ useRegionDrag.ts    # kéo di chuyển / đổi cỡ vùng (Pointer Capture)
    │  │  │  ├─ constants.ts        # CONTENT_UI_TAG, isOwnUi
    │  │  │  ├─ pageImageStats.ts   # trả lời content:getImageStats
    │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay
@@ -120,7 +121,7 @@ mangalens-ai/
    │  ├─ background/               # activateTab.ts, healthCheck.ts
    │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts, pixelAccess.ts
    │  ├─ features/image-selection/ # pickMode.ts, hitTest.ts, visibleRect.ts
-   │  ├─ features/region-selection/ # regionMode.ts
+   │  ├─ features/region-selection/ # regionMode.ts, geometry.ts
    │  ├─ stores/                   # Zustand: imageSelection.ts, imageScan.ts, regions.ts; interactionMode.ts (chuyển chế độ)
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
@@ -153,6 +154,7 @@ mangalens-ai/
 - Ảnh lazy chưa tải bị tính "chưa tải xong" (không phải ảnh truyện) → số thứ tự "Đang thấy #…" chỉ tính trong ảnh đã phát hiện. Nếu cần tổng số trang thật (kể cả chưa tải) → cân nhắc ở Phase 9 (batch / webtoon).
 - Chế độ chọn: listener capture của TRANG gắn trên window trước MangaLens vẫn chạy trước (hiếm). Trang có `transform` trên `<body>` có thể làm lệch khung `position: fixed`.
 - Lựa chọn ảnh và vùng khoanh lưu trong store của content script → mất khi F5 trang (chưa lưu storage).
+- Ở chế độ khoanh vùng, nhấn chuột BÊN TRONG một vùng có sẵn = di chuyển vùng đó (không vẽ được vùng mới chồng lên vùng cũ). Đang kéo mà cuộn trang thì vùng lệch theo quãng cuộn (hiếm).
 - Khoanh vùng chưa có con trỏ hình chữ thập (muốn đổi cursor phải sửa CSS của trang — đang tránh).
 - Test cross-origin không cần Internet: mở trang bằng `127.0.0.1:5500`, ảnh tải từ `localhost:5500` → khác origin.
 - Câu hỏi coordinate mapping (DPR/zoom/CSS scale) → Phase 3.3.
@@ -189,7 +191,7 @@ watchImages (MutationObserver + load/error + resize, debounce 200 / maxWait 1000
 | Bước | Nội dung |
 |---|---|
 | 3.1 ✅ | `stores/regions.ts` (vùng lưu toạ độ **tương đối 0–1** theo khung ảnh → tự bám ảnh khi cuộn/zoom; draft + commit; prune khi ảnh biến mất); `features/region-selection/regionMode.ts` (pointerdown/move/up ở pha capture, kẹp trong ảnh, < 10 px = click nhầm, chặn `click` sau khi thả, thả chuột ngoài cửa sổ → kết thúc ở pointermove `buttons === 0`, Esc: huỷ draft / thoát); `features/image-selection/hitTest.ts` (tách `findImageAt` dùng chung); `stores/interactionMode.ts` (chọn ảnh ↔ khoanh vùng loại trừ nhau); `RegionOverlay` (khung vàng V1, V2…, draft nét đứt + kích thước) + `RegionControls` trong panel |
-| 3.2 | Handle resize (8 điểm) + kéo để di chuyển vùng; giới hạn vùng trong khung ảnh |
+| 3.2 ✅ | `features/region-selection/geometry.ts` (hàm thuần `moveRegion`, `resizeRegion` — luôn tính từ vị trí lúc nhấn, kẹp 0–1, chừa tối thiểu 10 px); store: `activeRegionId`, `setActiveRegion`, `updateRegion` (vùng vừa vẽ tự thành vùng đang chỉnh); `useRegionDrag` dùng **Pointer Capture** (`setPointerCapture`) thay vì listener trên window; `RegionOverlay`: ở chế độ khoanh vùng thân vùng `pointer-events: auto` + cursor move, vùng đang chỉnh có 8 điểm nắm + kích thước; ngoài chế độ → `pointer-events: none` (click xuyên xuống trang); clip-path chỉ đặt khi cần cắt (tránh cắt nửa ngoài điểm nắm); nhãn V1 dời lên trên khung |
 | 3.3 | Hệ toạ độ: lưu vùng theo toạ độ **tương đối ảnh** (0–1) để vùng bám ảnh khi cuộn/zoom; đổi sang CSS px (màn hình), device px (cho captureVisibleTab, nhân `devicePixelRatio` — đã gồm browser zoom) và natural px (cho Phase 7); xử lý `object-fit` |
 | 3.4 | Message `bg:captureRegion`: background gọi `captureVisibleTab`, cắt vùng bằng `OffscreenCanvas` + `createImageBitmap`; vùng phải nằm trong viewport (cuộn vào nếu cần) |
 | 3.5 | Hiện ảnh vùng đã cắt trong panel (xem trước) + tải xuống để kiểm tra độ chính xác |
