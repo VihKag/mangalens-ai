@@ -23,7 +23,7 @@ export function useBackendHealth() {
         status: result.status,
         detail:
           result.status === 'online'
-            ? `${result.url} · ${result.latencyMs ?? '?'} ms`
+            ? `${result.url} · v${result.version ?? '?'} · ${result.latencyMs ?? '?'} ms`
             : `${result.error ?? 'Lỗi không rõ'} · ${result.url}`,
       });
     } catch (err: unknown) {

@@ -5,8 +5,9 @@
 
 ## Trạng thái hiện tại
 
-- **Phase:** 3 — Region Selection → **HOÀN TẤT** (2026-12-01). Bước 3.6 do Claude tự duyệt theo yêu cầu của user ("duyệt nếu test đúng")
-- **Bước tiếp theo:** Phase 4.1 — Backend Python: venv 3.12 + FastAPI `/health` (chờ user xác nhận bắt đầu Phase 4)
+- **Phase:** 4 — OCR (Phase 3 HOÀN TẤT 2026-12-01)
+- **Bước vừa xong:** 4.1 — Backend FastAPI + `/health` + lớp bảo vệ (Claude tự duyệt, đã commit)
+- **Bước tiếp theo:** 4.2 — Cài PaddleOCR + đọc thử ảnh vùng PNG
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
 
@@ -39,6 +40,8 @@ Quyết định phát sinh trong Phase 1–3:
 | D18 | Tỉ lệ cắt ảnh chụp = `chiều rộng ảnh chụp ÷ window.innerWidth` (đo từ ảnh thật), không dùng thẳng devicePixelRatio | Chrome làm tròn kích thước ảnh chụp khi dpr lẻ (1.1, 1.25…) |
 | D19 | Giấu UI khi chụp bằng React (`isCapturing` → class `invisible` trên gốc của ContentApp), KHÔNG bằng style trên host | `:host { all: initial !important }` của WXT thắng mọi style (kể cả inline !important) đặt từ bên ngoài shadow root |
 | D20 | "Chụp tất cả" gom các vùng cùng nằm TRỌN trên màn hình vào MỘT lần `captureVisibleTab`, cách nhau ≥ 550 ms | Chrome giới hạn 2 lần chụp/giây; ít lần chụp = nhanh hơn, ít chớp UI hơn |
+| D22 | Backend local: nghe `127.0.0.1`; mọi endpoint trừ /health, /docs bắt buộc header `X-MangaLens-Client: extension`; KHÔNG bật CORS; `TrustedHostMiddleware` chỉ nhận Host 127.0.0.1/localhost | Trang web lạ không gọi được API (preflight bị 403) nên không "đốt" quota LLM; chặn DNS rebinding. Kiểm chứng: fetch từ trang 127.0.0.1:5500 → `Failed to fetch`, log server `OPTIONS /ocr 403` |
+| D23 | `/health` trả `service: "mangalens-backend"`; extension kiểm tra field này chứ không chỉ HTTP 200 | Cổng 8000 trên máy user đang bị một chương trình python khác chiếm → tránh báo "Đã kết nối" nhầm |
 | D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
 ## Phiên bản (lock thực tế)
@@ -55,7 +58,9 @@ Quyết định phát sinh trong Phase 1–3:
 | zustand | 5.1.0 | thêm ở 2.4 |
 | tailwindcss / @tailwindcss/vite | 4.3.5 | Tailwind v4: cấu hình bằng CSS (`@theme`), không còn tailwind.config.js |
 | typescript | 5.9.3 | **Không lên 7.x** — TS 7 là bản native (Go), template WXT vẫn dùng 5.9 |
-| Python (máy) | 3.14 | Quá mới cho PaddlePaddle → Phase 4 cần venv 3.11/3.12 |
+| Python (máy) | 3.14 mặc định + **3.12.10** (`py -3.12`) | Backend dùng venv 3.12 (`backend/.venv`) |
+| fastapi / uvicorn | 0.165.0 / 0.54.0 | backend, thêm ở 4.1 (starlette 1.10, pydantic 2.14) |
+| pytest / httpx2 | 9.2.0 / 2.16.2 | backend dev; Starlette 1.x khuyên dùng `httpx2` cho TestClient |
 
 ## Tổng kết Phase 1
 
@@ -97,6 +102,10 @@ mangalens-ai/
 ├─ docs/
 │  ├─ PROGRESS.md                  # file này
 │  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
+├─ backend/                       # FastAPI (xem backend/README.md)
+│  ├─ app/                         # __main__.py, main.py, config.py, security.py, api/health.py
+│  ├─ tests/test_api.py
+│  └─ requirements*.txt, pyproject.toml
 ├─ test-pages/
 │  ├─ hostile-css.html             # trang CSS xấu để test cách ly Shadow DOM
 │  ├─ images-basic.html            # 9 case phát hiện ảnh (nhỏ, ẩn, hỏng, lazy, cross-origin tainted/CORS…)
@@ -130,7 +139,7 @@ mangalens-ai/
    │  │  └─ options/               # tab riêng (manifest.open_in_tab)
    │  │     ├─ index.html, main.tsx, App.tsx
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
-   │  ├─ background/               # activateTab.ts, healthCheck.ts, captureRegion.ts
+   │  ├─ background/               # activateTab.ts, healthCheck.ts (+test), captureRegion.ts, backendClient.ts
    │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts, pixelAccess.ts
    │  ├─ features/image-selection/ # pickMode.ts, hitTest.ts, visibleRect.ts
    │  ├─ features/region-selection/ # regionMode.ts, geometry.ts, coordinates.ts, crop.ts, shortcuts.ts (+ *.test.ts)
@@ -173,6 +182,7 @@ mangalens-ai/
 - `naturalWidth` là kích thước ĐÃ CHIA theo mật độ srcset (ảnh `2x` 1600px → naturalWidth 800). Phase 7 lấy file gốc phải nhân thêm `bitmap.width / naturalWidth`.
 - Chụp vùng chỉ cuộn CỬA SỔ; vùng bị khung cuộn bên trong che một phần → chỉ chụp phần nhìn thấy (`partial`, có cảnh báo). Vùng cao hơn màn hình → chỉ chụp phần trên.
 - Ảnh chụp lưu trong bộ nhớ content script (data URL) → mất khi F5; nhiều vùng lớn sẽ tốn RAM (xem lại ở Phase 5 khi có cache IndexedDB).
+- **Cổng 8000 trên máy user đang bị một tiến trình `python.exe` khác chiếm** (nghe 0.0.0.0, /health trả 404). Chạy backend bằng `--port 8010` và đổi URL backend trong ⚙ Cài đặt, hoặc tắt chương trình kia.
 - Pinch-zoom bằng touchpad (visual viewport) chưa được tính vào device px; browser zoom (Ctrl +/−) đã đúng vì nằm trong devicePixelRatio.
 - Console Windows trên máy này dùng bảng mã cp950: script Python in tiếng Việt có dấu ra console sẽ crash → chỉ in ASCII (hoặc đặt `PYTHONIOENCODING=utf-8`).
 - `D:\StudioCode\.claude\launch.json`: `mangalens-popup-preview` (phục vụ `.output/chrome-mv3`, cổng 4173) và `mangalens-test-pages` (serve.py, cổng 5500, `autoPort: false` vì trang test cần đúng 5500) — chỉ dùng để Claude xem trước.
@@ -231,11 +241,11 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 
 **Kiểm thử:** 34 unit test (geometry, coordinates, crop, dataUrl, shortcuts); preview dùng ảnh chụp giả mã hoá toạ độ để chứng minh cắt đúng từng pixel.
 
-## Kế hoạch Phase 4 — OCR (dự kiến, chờ user xác nhận)
+## Phase 4 — OCR
 
 | Bước | Nội dung |
 |---|---|
-| 4.1 | `backend/`: Python 3.12 (venv riêng, máy đang có 3.14 — quá mới cho PaddlePaddle), FastAPI + uvicorn, `GET /health` thay cho backend giả; CORS chỉ cho extension; chạy bằng `127.0.0.1:8000` |
+| 4.1 ✅ | `backend/`: venv Python 3.12 (máy đã có sẵn 3.12.10), FastAPI app factory `create_app()`, `GET /health` → `{status, service, version, ocr}`, `python -m app [--port]`; `app/security.py` (header bắt buộc + TrustedHost, không CORS — D22); 8 test pytest; extension: `background/backendClient.ts` (`backendFetch` gắn header), `healthCheck` kiểm `service` (D23) + 4 test Vitest (38 tổng), popup hiện version backend; fake-backend/health thêm `service`. Kiểm chứng server thật cổng 8010: /health 200, thiếu header 403, Host evil.com 400, /docs 200, trang lạ fetch bị chặn |
 | 4.2 | Cài PaddleOCR + tải model (cần Internet; máy có Avast chặn TLS → `truststore`); script CLI đọc thử ảnh vùng PNG tải từ panel (JA/KO/ZH tự vẽ) |
 | 4.3 | `POST /ocr` (multipart PNG + gợi ý ngôn ngữ) → `{blocks: [{text, bbox, confidence}], lang, timingMs}`; abstraction `OcrProvider` để thêm manga-ocr sau |
 | 4.4 | Message `bg:ocrRegion` (background gọi backend — quyết định D5), timeout, lỗi "backend chưa chạy" rõ ràng |

@@ -16,10 +16,12 @@
    ```powershell
    python D:\StudioCode\mangalens-ai\test-pages\serve.py
    ```
-4. Terminal B — backend giả (bật/tắt theo từng bước):
+4. Terminal B — backend THẬT (từ Phase 4.1; cổng 8000 bận thì dùng `--port 8010` và sửa URL backend trong ⚙ Cài đặt):
    ```powershell
-   python -m http.server 8000 --bind 127.0.0.1 -d D:\StudioCode\mangalens-ai\test-pages\fake-backend
+   cd D:\StudioCode\mangalens-ai\backend
+   .venv\Scripts\python -m app
    ```
+   (Backend giả cũ vẫn dùng được: `python -m http.server 8000 --bind 127.0.0.1 -d D:\StudioCode\mangalens-ai\test-pages\fake-backend`)
 
 ---
 
@@ -191,6 +193,19 @@ Panel đang mở, focus ở trang (click vào chỗ trống trên trang trước
 - [ ] Q6. Bộ gõ tiếng Việt (Unikey/EVKey) đang BẬT → Alt+Shift+R / Alt+Shift+C vẫn hoạt động.
 - [ ] Q7. Panel → mở "⌨ Phím tắt" → bảng 6 phím tắt.
 - [ ] Q8. Zoom **125%** và **150%** (Ctrl +): khoanh một bong bóng thoại → 📸 → ảnh xem lớn đúng nội dung, không lệch, không mất mép chữ. Ctrl 0 để về 100%.
+
+---
+
+## Phase 4 — OCR
+
+### R. Backend FastAPI (4.1)
+- [ ] R1. `cd backend` → `.venv\Scripts\python -m pytest` → `8 passed`. `cd extension` → `npm run check` → `Tests 38 passed`.
+- [ ] R2. `.venv\Scripts\python -m app` (hoặc `--port 8010`) → dòng `MangaLens backend -> http://127.0.0.1:…`, không lỗi Unicode.
+- [ ] R3. Trình duyệt mở `http://127.0.0.1:<cổng>/health` → JSON có `"service":"mangalens-backend"`; mở `/docs` → trang Swagger.
+- [ ] R4. Popup extension (URL backend đúng cổng) → chấm xanh "Đã kết nối", dòng chi tiết có `v0.1.0`.
+- [ ] R5. Đặt URL backend về `http://127.0.0.1:8000` trong khi cổng 8000 là chương trình khác → popup báo đỏ "…chương trình khác, không phải backend MangaLens" (không báo xanh nhầm).
+- [ ] R6. Tắt backend (Ctrl+C) → popup ↻ → "Không kết nối được (backend chưa chạy?)".
+- [ ] R7. (Tuỳ chọn) PowerShell: `curl.exe -X POST http://127.0.0.1:<cổng>/ocr` → **403** (thiếu header).
 
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |

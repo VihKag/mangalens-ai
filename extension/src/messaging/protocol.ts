@@ -19,6 +19,8 @@ export interface HealthCheckResult {
   url: string;
   /** Thời gian phản hồi (chỉ có khi online). */
   latencyMs?: number;
+  /** Phiên bản backend (chỉ có khi online). */
+  version?: string;
   /** Lý do offline. */
   error?: string;
 }

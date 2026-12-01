@@ -18,7 +18,7 @@ Popup / Options (React) ──message──► Background service worker ──H
 ```
 
 - `extension/` — Chrome extension (WXT + React + TypeScript + Tailwind). Xem [extension/README.md](extension/README.md).
-- `backend/` — FastAPI + PaddleOCR + LLM (chưa có, Phase 4).
+- `backend/` — FastAPI chạy local (`/health` đã có; OCR ở Phase 4, dịch ở Phase 5). Xem [backend/README.md](backend/README.md).
 - `test-pages/` — trang HTML + ảnh SVG tự vẽ để test thủ công; chạy bằng `python test-pages/serve.py` (cổng 5500).
 - `docs/` — tiến độ, checklist test.
 

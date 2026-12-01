@@ -1,1 +1,1 @@
-{"status":"ok","note":"fake backend for MangaLens step 1.8"}
+{"status":"ok","service":"mangalens-backend","version":"fake","ocr":"not-installed","note":"fake backend for MangaLens tests"}

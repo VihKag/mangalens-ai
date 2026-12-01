@@ -1,0 +1,5 @@
+# Chỉ dùng để cấu hình công cụ (pytest). Dependency nằm trong requirements*.txt.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
