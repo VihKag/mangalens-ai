@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MangaLens test — Phát hiện ảnh</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 16px;
+        background: #f1f5f9;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .case {
+        margin: 24px 0;
+        padding: 12px;
+        background: #fff;
+        border-radius: 8px;
+      }
+      .case h2 {
+        font-size: 16px;
+        margin: 0 0 8px;
+      }
+      .expect {
+        color: #64748b;
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      .spacer {
+        height: 4000px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Mở trang này bằng http://127.0.0.1:5500/images-basic.html
+      (KHÔNG dùng localhost — case 5 cố tình tải ảnh từ localhost để tạo cross-origin).
+      Kết quả mong đợi khi vừa mở, chưa cuộn:
+        3 ảnh truyện (case 3, 4, 5) — bỏ qua 5: 2 quá nhỏ, 1 bị ẩn, 1 lỗi tải, 1 chưa tải xong
+      Cuộn xuống cuối trang rồi "Quét lại":
+        4 ảnh truyện (thêm case 8) — bỏ qua 4
+    -->
+    <header>
+      <img src="assets/icon.svg" width="32" height="32" alt="logo" />
+      <h1>Trang test phát hiện ảnh</h1>
+    </header>
+
+    <section class="case">
+      <h2>Case 2 — Avatar 64×64</h2>
+      <p class="expect">Mong đợi: bỏ qua (quá nhỏ)</p>
+      <img src="assets/avatar.svg" width="64" height="64" alt="avatar" />
+    </section>
+
+    <section class="case">
+      <h2>Case 3 — Trang tiếng Nhật, gốc 800×1200, hiển thị rộng 400</h2>
+      <p class="expect">Mong đợi: ảnh truyện, scale = 2</p>
+      <img src="assets/page-ja.svg" style="width: 400px" alt="page ja" />
+    </section>
+
+    <section class="case">
+      <h2>Case 4 — Trang tiếng Hàn, gốc 800×1200, hiển thị 800</h2>
+      <p class="expect">Mong đợi: ảnh truyện, scale = 1</p>
+      <img src="assets/page-ko.svg" style="width: 800px" alt="page ko" />
+    </section>
+
+    <section class="case">
+      <h2>Case 5 — Trang tiếng Trung tải từ localhost (khác origin 127.0.0.1)</h2>
+      <p class="expect">Mong đợi: ảnh truyện, cross_origin = true</p>
+      <img src="http://localhost:5500/assets/page-zh.svg" style="width: 500px" alt="page zh" />
+    </section>
+
+    <section class="case">
+      <h2>Case 6 — Ảnh bị ẩn (display: none)</h2>
+      <p class="expect">Mong đợi: bỏ qua (bị ẩn)</p>
+      <img src="assets/page-ja.svg?hidden" style="display: none" alt="hidden" />
+    </section>
+
+    <section class="case">
+      <h2>Case 7 — Link ảnh hỏng</h2>
+      <p class="expect">Mong đợi: bỏ qua (lỗi tải)</p>
+      <img src="assets/does-not-exist.png" width="300" height="200" alt="broken" />
+    </section>
+
+    <div class="spacer">↓ khoảng trống 4000px — cuộn xuống để tải ảnh lazy ↓</div>
+
+    <section class="case">
+      <h2>Case 8 — Lazy-load, gốc 300×450, hiển thị rộng 600</h2>
+      <p class="expect">Mong đợi: lúc đầu "chưa tải xong"; cuộn tới rồi quét lại → ảnh truyện, scale = 0.5</p>
+      <img src="assets/page-small.svg" loading="lazy" width="600" height="900" alt="lazy page" />
+    </section>
+  </body>
+</html>

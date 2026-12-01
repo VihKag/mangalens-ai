@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200" viewBox="0 0 800 1200">
+  <rect width="800" height="1200" fill="#fafafa"/>
+  <rect x="30" y="30" width="740" height="520" fill="#e8eef5" stroke="#111" stroke-width="6"/>
+  <rect x="30" y="580" width="360" height="590" fill="#f3ece4" stroke="#111" stroke-width="6"/>
+  <rect x="410" y="580" width="360" height="590" fill="#e9f2e6" stroke="#111" stroke-width="6"/>
+  <text x="760" y="1188" font-size="18" font-family="sans-serif" text-anchor="end" fill="#888">MangaLens test page KO</text>
+  <ellipse cx="300" cy="220" rx="220" ry="110" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="300" y="210" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">안녕하세요!</text>
+  <text x="300" y="254" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">오랜만이에요.</text>
+  <ellipse cx="210" cy="860" rx="160" ry="110" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="210" y="850" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">오늘 날씨</text>
+  <text x="210" y="894" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">좋네요.</text>
+  <ellipse cx="590" cy="900" rx="160" ry="90" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="590" y="912" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">같이 가요!</text>
+</svg>

@@ -1,0 +1,64 @@
+/**
+ * Kiểu dữ liệu cho tính năng phát hiện ảnh (Phase 2).
+ * Chỉ chứa type + hằng số → dùng được ở content, popup, background.
+ */
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+/** Một ảnh trên trang được coi là "ảnh truyện" (ứng viên để dịch). */
+export interface DetectedImage {
+  /** Id do MangaLens gán, ổn định trong suốt vòng đời trang (vd. "img-3"). */
+  id: string;
+  /** URL thực sự đang hiển thị (`currentSrc` — đã tính srcset/<picture>). */
+  src: string;
+  /** Kích thước gốc của file ảnh (pixel thật). */
+  natural: Size;
+  /** Kích thước đang vẽ trên trang (CSS px, sau khi CSS co giãn). */
+  rendered: Size;
+  /** natural.width / rendered.width — >1 nghĩa là ảnh bị thu nhỏ khi hiển thị. */
+  scale: number;
+  /** Có phần nào của ảnh đang nằm trong khung nhìn không. */
+  isInViewport: boolean;
+  /** Ảnh đến từ origin khác trang → canvas sẽ bị "tainted" nếu vẽ trực tiếp. */
+  isCrossOrigin: boolean;
+}
+
+/** Lý do một <img> bị loại. */
+export type SkipReason = 'not-loaded' | 'broken' | 'hidden' | 'too-small';
+
+export interface SkippedImage {
+  src: string;
+  reason: SkipReason;
+}
+
+export interface ScanResult {
+  /** Ảnh truyện, theo thứ tự xuất hiện trong DOM (≈ thứ tự đọc từ trên xuống). */
+  images: DetectedImage[];
+  skipped: SkippedImage[];
+  /** Thời gian quét (ms) — để theo dõi hiệu năng trên trang nhiều ảnh. */
+  durationMs: number;
+}
+
+export const SKIP_REASON_LABEL: Record<SkipReason, string> = {
+  'not-loaded': 'chưa tải xong',
+  broken: 'lỗi tải',
+  hidden: 'bị ẩn',
+  'too-small': 'quá nhỏ',
+};
+
+/**
+ * Ngưỡng lọc "ảnh truyện" — heuristic, có thể chỉnh sau khi thử trên web thật.
+ *  - Icon / avatar / nút thường ≤ 64–96px.
+ *  - Trang manga thu nhỏ hiếm khi < 100px mỗi cạnh.
+ *  - Webtoon có thể bị cắt thành dải ngang mỏng → không đòi cạnh ngắn quá lớn,
+ *    mà dùng thêm ngưỡng diện tích.
+ */
+export const IMAGE_FILTER = {
+  /** Cạnh ngắn nhất (CSS px, kích thước hiển thị) tối thiểu. */
+  minRenderedSide: 100,
+  /** Diện tích hiển thị tối thiểu (CSS px²) ≈ 200 × 200. */
+  minRenderedArea: 40_000,
+} as const;

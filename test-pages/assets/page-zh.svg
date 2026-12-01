@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200" viewBox="0 0 800 1200">
+  <rect width="800" height="1200" fill="#fafafa"/>
+  <rect x="30" y="30" width="740" height="520" fill="#e8eef5" stroke="#111" stroke-width="6"/>
+  <rect x="30" y="580" width="360" height="590" fill="#f3ece4" stroke="#111" stroke-width="6"/>
+  <rect x="410" y="580" width="360" height="590" fill="#e9f2e6" stroke="#111" stroke-width="6"/>
+  <text x="760" y="1188" font-size="18" font-family="sans-serif" text-anchor="end" fill="#888">MangaLens test page ZH</text>
+  <ellipse cx="420" cy="250" rx="230" ry="110" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="420" y="240" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">你好！</text>
+  <text x="420" y="284" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">好久不见。</text>
+  <ellipse cx="210" cy="850" rx="150" ry="100" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="210" y="862" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">我们走吧。</text>
+  <ellipse cx="590" cy="930" rx="150" ry="100" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="590" y="942" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">等一下！</text>
+</svg>

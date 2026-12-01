@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+  <rect width="300" height="450" fill="#fafafa"/>
+  <rect x="30" y="30" width="240" height="160" fill="#e8eef5" stroke="#111" stroke-width="6"/>
+  <rect x="30" y="580" width="360" height="590" fill="#f3ece4" stroke="#111" stroke-width="6"/>
+  <rect x="410" y="580" width="360" height="590" fill="#e9f2e6" stroke="#111" stroke-width="6"/>
+  <text x="260" y="438" font-size="18" font-family="sans-serif" text-anchor="end" fill="#888">small</text>
+  <ellipse cx="150" cy="110" rx="110" ry="60" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="150" y="119" font-size="26" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">小さい</text>
+</svg>

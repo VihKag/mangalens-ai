@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200" viewBox="0 0 800 1200">
+  <rect width="800" height="1200" fill="#fafafa"/>
+  <rect x="30" y="30" width="740" height="520" fill="#e8eef5" stroke="#111" stroke-width="6"/>
+  <rect x="30" y="580" width="360" height="590" fill="#f3ece4" stroke="#111" stroke-width="6"/>
+  <rect x="410" y="580" width="360" height="590" fill="#e9f2e6" stroke="#111" stroke-width="6"/>
+  <text x="760" y="1188" font-size="18" font-family="sans-serif" text-anchor="end" fill="#888">MangaLens test page JA</text>
+  <ellipse cx="600" cy="230" rx="120" ry="170" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="620" y="90" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" writing-mode="vertical-rl" text-anchor="start" fill="#111">おはよう！</text>
+  <text x="580" y="90" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" writing-mode="vertical-rl" text-anchor="start" fill="#111">元気？</text>
+  <ellipse cx="200" cy="820" rx="130" ry="190" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="200" y="660" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" writing-mode="vertical-rl" text-anchor="start" fill="#111">遅刻するぞ！</text>
+  <ellipse cx="590" cy="760" rx="150" ry="100" fill="#fff" stroke="#111" stroke-width="4"/>
+  <text x="590" y="772" font-size="34" font-family="'Yu Gothic','Meiryo','Malgun Gothic','Microsoft YaHei','Noto Sans CJK JP',sans-serif" text-anchor="middle" fill="#111">待って〜</text>
+</svg>

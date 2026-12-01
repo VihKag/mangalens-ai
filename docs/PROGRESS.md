@@ -5,8 +5,9 @@
 
 ## Trạng thái hiện tại
 
-- **Phase:** 1 — Project Initialization → **HOÀN TẤT** (2026-12-01; `docs/TEST-CHECKLIST.md` Phase 1 đạt hết)
-- **Bước tiếp theo:** Phase 2.1 — Image scanner (phát hiện ảnh trên trang) — chờ user xác nhận bắt đầu Phase 2
+- **Phase:** 2 — Webpage Image Detection (Phase 1 hoàn tất + commit 6356766)
+- **Bước vừa xong:** 2.1 — Image scanner (user test OK, đã commit)
+- **Bước tiếp theo:** 2.2 — Ảnh động & lazy-load (tự quét lại)
 - **Git:** branch `main`, commit đầu tiên = toàn bộ Phase 1. Từ Phase 2: mỗi bước một commit (Conventional Commits)
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
@@ -84,6 +85,9 @@ mangalens-ai/
 │  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
 ├─ test-pages/
 │  ├─ hostile-css.html             # trang CSS xấu để test cách ly Shadow DOM
+│  ├─ images-basic.html            # 8 case phát hiện ảnh (nhỏ, ẩn, hỏng, lazy, cross-origin…)
+│  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH tự vẽ, icon, avatar)
+│  ├─ assets/                      # ảnh SVG test
 │  └─ fake-backend/health          # file JSON giả lập GET /health
 └─ extension/                      # WXT project (srcDir = src)
    ├─ src/
@@ -91,7 +95,8 @@ mangalens-ai/
    │  │  ├─ background.ts          # đăng ký handler bg:* + phím tắt activate-page
    │  │  ├─ content/               # inject theo yêu cầu (registration: runtime)
    │  │  │  ├─ index.tsx           # createShadowRootUi + handler content:ping/show
-   │  │  │  └─ ContentApp.tsx      # panel trạng thái góc phải dưới
+   │  │  │  ├─ ContentApp.tsx      # panel góc phải dưới (quét ảnh khi mở)
+   │  │  │  └─ components/ScanSummary.tsx
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts
    │  │  │  └─ components/BackendStatusBadge.tsx
@@ -99,6 +104,7 @@ mangalens-ai/
    │  │     ├─ index.html, main.tsx, App.tsx
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
    │  ├─ background/               # activateTab.ts, healthCheck.ts
+   │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageId.ts
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
    │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
@@ -126,16 +132,18 @@ mangalens-ai/
 - Content script chỉ inject vào frame chính (không iframe) → xem lại ở Phase 2 nếu trang truyện đặt ảnh trong iframe.
 - Phase 7: cần `optional_host_permissions` để fetch ảnh gốc (xin quyền lúc runtime).
 - Icon extension vẫn là icon mặc định của template.
+- Scanner chưa thấy: ảnh nền CSS, `<canvas>` (một số reader chống tải ảnh vẽ bằng canvas), ảnh trong iframe hoặc shadow DOM của trang.
+- Test cross-origin không cần Internet: mở trang bằng `127.0.0.1:5500`, ảnh tải từ `localhost:5500` → khác origin.
 - Câu hỏi coordinate mapping (DPR/zoom/CSS scale) để dành tới Phase 3.
 - `D:\StudioCode\.claude\launch.json` có config `mangalens-popup-preview` (python http.server phục vụ `.output/chrome-mv3`) — chỉ dùng để Claude xem trước UI.
 
-## Kế hoạch Phase 2 — Phát hiện ảnh trên trang (dự kiến, chờ user xác nhận)
+## Phase 2 — Phát hiện ảnh trên trang
 
 | Bước | Nội dung |
 |---|---|
-| 2.1 | Image scanner: quét `<img>` đủ lớn (lọc icon/avatar), đo kích thước gốc (`naturalWidth`) vs hiển thị |
+| 2.1 ✅ | Image scanner `src/features/image-detection/` (`scanImages`, `getImageId` bằng WeakMap, ngưỡng `IMAGE_FILTER` minSide 100 / area 40 000 px²); lý do loại: not-loaded / broken / hidden (`checkVisibility`) / too-small; panel hiện số ảnh + nút Quét lại + `console.table`; trang test `test-pages/images-basic.html` + ảnh SVG tự sinh (`generate_assets.py`) |
 | 2.2 | Ảnh động & lazy-load: `MutationObserver` (ảnh mới, `src`/`srcset` đổi) + sự kiện `load` |
-| 2.3 | Trang test webtoon dài (ảnh placeholder tự sinh, không dùng truyện có bản quyền) + hiệu năng khi cuộn |
+| 2.3 | Trang test webtoon dài (ảnh placeholder tự sinh) + hiệu năng khi cuộn |
 | 2.4 | Hover highlight + click chọn ảnh (overlay trong Shadow DOM); cân nhắc đưa Zustand vào |
 | 2.5 | Message `content:getImages` → popup hiển thị số ảnh phát hiện |
 | 2.6 | Ghi nhận ảnh cross-origin (chỉ để biết; MVP vẫn chụp bằng captureVisibleTab) |

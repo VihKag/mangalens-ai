@@ -62,6 +62,19 @@ Mở `http://127.0.0.1:5500/hostile-css.html`.
 - [ ] E3. Trang test đang có panel → `chrome://extensions` bấm ⟳ reload extension → quay lại trang test (KHÔNG F5) → Alt+Shift+L → panel cũ được thay bằng panel mới, vẫn chỉ **1** `<mangalens-ui>`.
 - [ ] E4. Để Chrome rảnh > 1 phút (service worker tự tắt, link hiện "Inactive") → mở popup → trạng thái backend vẫn kiểm tra được; Alt+Shift+L vẫn hoạt động.
 
+---
+
+## Phase 2 — Phát hiện ảnh
+
+Mở `http://127.0.0.1:5500/images-basic.html` (đúng **127.0.0.1**, không dùng localhost), KHÔNG cuộn.
+
+### F. Image scanner (2.1)
+- [ ] F1. Alt+Shift+L → panel: **3 ảnh truyện**, "Bỏ qua 5 (2 quá nhỏ, 1 bị ẩn, 1 lỗi tải, 1 chưa tải xong)", "1 ảnh từ domain khác".
+- [ ] F2. F12 → Console → mở nhóm `[MangaLens] Quét ảnh…`: bảng có img-? với page-ja scale **2**, page-ko scale **1**, page-zh `cross_origin: true`.
+- [ ] F3. Cuộn xuống cuối trang (tới Case 8) → "↻ Quét lại" → **4 ảnh truyện**, bỏ qua 4 (không còn "chưa tải xong"); page-small scale **0.5**.
+- [ ] F4. Bấm "Quét lại" nhiều lần → id của cùng một ảnh không đổi (vd. page-ja luôn là cùng img-N).
+- [ ] F5. Trên một trang thật nhiều ảnh → panel đếm được ảnh lớn, bỏ qua icon/avatar; thời gian quét < 50 ms.
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|

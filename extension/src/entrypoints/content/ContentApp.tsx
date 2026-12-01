@@ -1,6 +1,12 @@
+import { useCallback, useEffect, useState } from 'react';
+
+import { logScanResult, scanImages } from '@/features/image-detection/scanImages';
+import type { ScanResult } from '@/features/image-detection/types';
 import { useStorageItem } from '@/hooks/useStorageItem';
 import { translationStyleItem } from '@/storage/settings';
 import { TRANSLATION_STYLE_INFO, isTranslationStyle } from '@/types/settings';
+
+import { ScanSummary } from './components/ScanSummary';
 
 interface ContentAppProps {
   /** Gỡ UI khỏi trang (do index.tsx truyền vào). */
@@ -9,12 +15,23 @@ interface ContentAppProps {
 
 /**
  * UI của MangaLens trên trang web, nằm trong Shadow DOM.
- * Tạm thời chỉ là bảng trạng thái — Phase 2 sẽ thêm phát hiện ảnh,
- * Phase 3 thêm khoanh vùng.
+ * Phase 2.1: quét ảnh khi mở panel + nút quét lại.
  */
 export function ContentApp({ onClose }: ContentAppProps) {
   // Content script cũng đọc được chrome.storage → dùng lại đúng hook của popup.
   const style = useStorageItem(translationStyleItem, isTranslationStyle);
+  const [scan, setScan] = useState<ScanResult | null>(null);
+
+  const runScan = useCallback(() => {
+    const result = scanImages();
+    logScanResult(result);
+    setScan(result);
+  }, []);
+
+  // Quét một lần khi panel xuất hiện. (Phase 2.2 sẽ tự quét lại khi trang có ảnh mới.)
+  useEffect(() => {
+    runScan();
+  }, [runScan]);
 
   return (
     <div
@@ -40,14 +57,12 @@ export function ContentApp({ onClose }: ContentAppProps) {
         </button>
       </div>
 
-      <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-brand-700">Đã kích hoạt trên trang này ✓</p>
+      <ScanSummary result={scan} onRescan={runScan} />
 
       <dl className="mt-3 flex justify-between text-xs">
         <dt className="text-slate-500">Phong cách dịch</dt>
         <dd className="font-medium">{TRANSLATION_STYLE_INFO[style.value].label}</dd>
       </dl>
-
-      <p className="mt-2 text-xs text-slate-400">Phát hiện ảnh sẽ có ở Phase 2.</p>
     </div>
   );
 }
