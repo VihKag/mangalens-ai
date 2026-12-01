@@ -121,6 +121,24 @@ Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L. Thanh đen trên cù
 - [ ] K4. (Tuỳ chọn, để hiểu "tainted") Console của trang, gõ:
   `c=document.createElement('canvas');x=c.getContext('2d');x.drawImage(document.querySelector('img[alt="page zh"]'),0,0);x.getImageData(0,0,1,1)` → lỗi **SecurityError**; đổi `page zh` thành `page ko cors` → không lỗi.
 
+---
+
+## Phase 3 — Khoanh vùng
+
+### L. Kéo chuột khoanh vùng (3.1)
+Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L.
+- [ ] L1. Bấm "Khoanh vùng cần dịch" (nút vàng) → nút thành "Dừng khoanh vùng (Esc)" + dòng hướng dẫn.
+- [ ] L2. Nhấn giữ trên Case A, kéo chéo → khung nét đứt vàng chạy theo chuột, góc dưới hiện kích thước (vd. `180×120`). Thả → khung liền + nhãn **V1**, "Vùng đã khoanh: 1". Chữ trên trang KHÔNG bị bôi đen.
+- [ ] L3. Khoanh trên Case B (ảnh trong link) → **V2**, URL KHÔNG đổi `#next`, thanh đen vẫn "(chưa có)".
+- [ ] L4. Khoanh trên Case C (lớp phủ trong suốt) → **V3**.
+- [ ] L5. Kéo từ trong ảnh ra hẳn ngoài mép ảnh → vùng bị kẹp đúng ở mép ảnh.
+- [ ] L6. Click 1 lần (không kéo) trên ảnh → không tạo vùng, không chuyển trang.
+- [ ] L7. Đang kéo dở nhấn **Esc** → khung nét đứt biến mất, chưa thoát chế độ. Nhấn Esc lần nữa → thoát chế độ, các vùng V1–V3 vẫn còn.
+- [ ] L8. Cuộn trang / cuộn khung Case D / đổi cỡ cửa sổ → các vùng bám đúng chỗ trên ảnh.
+- [ ] L9. Đang khoanh vùng bấm "Chọn ảnh" → chế độ khoanh vùng tự tắt (và ngược lại).
+- [ ] L10. "Xoá hết vùng" → hết khung, "Vùng đã khoanh: 0". Đóng panel ✕ khi đang khoanh → click ảnh hoạt động bình thường.
+- [ ] L11. Trên `images-dynamic.html`: khoanh vùng trên trang vừa thêm rồi "− Xoá trang cuối" → vùng đó tự mất.
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|

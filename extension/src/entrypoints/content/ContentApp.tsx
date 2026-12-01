@@ -1,12 +1,16 @@
 import { useEffect } from 'react';
 
 import { startPickMode } from '@/features/image-selection/pickMode';
+import { startRegionMode } from '@/features/region-selection/regionMode';
 import { useStorageItem } from '@/hooks/useStorageItem';
 import { translationStyleItem } from '@/storage/settings';
 import { useImageSelection } from '@/stores/imageSelection';
+import { useRegions } from '@/stores/regions';
 import { TRANSLATION_STYLE_INFO, isTranslationStyle } from '@/types/settings';
 
 import { ImageHighlights } from './components/ImageHighlights';
+import { RegionControls } from './components/RegionControls';
+import { RegionOverlay } from './components/RegionOverlay';
 import { ScanSummary } from './components/ScanSummary';
 import { SelectionControls } from './components/SelectionControls';
 import { isOwnUi } from './constants';
@@ -20,12 +24,14 @@ interface ContentAppProps {
 /**
  * UI của MangaLens trên trang web, nằm trong Shadow DOM.
  * Phase 2.4: quét ảnh tự động + chế độ chọn ảnh (hover tô viền, click chọn).
+ * Phase 3.1: chế độ khoanh vùng (kéo chuột trên ảnh).
  */
 export function ContentApp({ onClose }: ContentAppProps) {
   // Content script cũng đọc được chrome.storage → dùng lại đúng hook của popup.
   const style = useStorageItem(translationStyleItem, isTranslationStyle);
   const scan = useImageScan();
   const isPicking = useImageSelection((state) => state.isPicking);
+  const isDrawing = useRegions((state) => state.isDrawing);
 
   // Bật listener chuột/bàn phím CHỈ khi đang ở chế độ chọn; tắt chế độ → gỡ listener.
   useEffect(() => {
@@ -33,12 +39,25 @@ export function ContentApp({ onClose }: ContentAppProps) {
     return startPickMode({ isOwnUi });
   }, [isPicking]);
 
-  // Đóng panel (unmount) → thoát chế độ chọn để không còn chặn click của trang.
-  useEffect(() => () => useImageSelection.getState().stopPicking(), []);
+  // Chế độ khoanh vùng: tương tự, chỉ gắn listener khi đang bật.
+  useEffect(() => {
+    if (!isDrawing) return;
+    return startRegionMode({ isOwnUi });
+  }, [isDrawing]);
+
+  // Đóng panel (unmount) → thoát mọi chế độ để không còn chặn chuột của trang.
+  useEffect(
+    () => () => {
+      useImageSelection.getState().stopPicking();
+      useRegions.getState().stopDrawing();
+    },
+    [],
+  );
 
   return (
     <>
       <ImageHighlights />
+      <RegionOverlay />
 
       <div
         role="dialog"
@@ -66,6 +85,8 @@ export function ContentApp({ onClose }: ContentAppProps) {
         <ScanSummary onRescan={scan.rescanNow} />
 
         <SelectionControls />
+
+        <RegionControls />
 
         <dl className="mt-3 flex justify-between text-xs">
           <dt className="text-slate-500">Phong cách dịch</dt>

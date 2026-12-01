@@ -1,16 +1,17 @@
 import { useImageSelection } from '@/stores/imageSelection';
+import { enterPickMode } from '@/stores/interactionMode';
 
 /** Nút bật/tắt chế độ chọn ảnh + số ảnh đã chọn. */
 export function SelectionControls() {
   const isPicking = useImageSelection((state) => state.isPicking);
   const selectedCount = useImageSelection((state) => state.selectedIds.length);
-  const { startPicking, stopPicking, clearSelection } = useImageSelection.getState();
+  const { stopPicking, clearSelection } = useImageSelection.getState();
 
   return (
     <div className="mt-3 space-y-2">
       <button
         type="button"
-        onClick={isPicking ? stopPicking : startPicking}
+        onClick={isPicking ? stopPicking : enterPickMode}
         aria-pressed={isPicking}
         className={`w-full rounded-lg px-3 py-2 text-sm font-medium ${
           isPicking

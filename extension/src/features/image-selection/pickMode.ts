@@ -12,28 +12,11 @@
  *     phần tử). Khi click trúng ảnh, ta preventDefault + stopImmediatePropagation
  *     → link "sang trang sau" của trang web không bị kích hoạt trong lúc đang chọn.
  */
-import { peekImageId } from '@/features/image-detection/imageRegistry';
 import { useImageSelection } from '@/stores/imageSelection';
 
-export interface PickModeOptions {
-  /** Phần tử này có phải UI của MangaLens không (panel nằm trên ảnh thì bỏ qua). */
-  isOwnUi: (element: Element) => boolean;
-}
+import { findImageAt, type HitTestOptions } from './hitTest';
 
-/** Tìm ảnh truyện (đã phát hiện) nằm dưới điểm (x, y). null nếu không có. */
-function findImageAt(x: number, y: number, options: PickModeOptions): string | null {
-  const stack = document.elementsFromPoint(x, y);
-  const top = stack[0];
-  if (top !== undefined && options.isOwnUi(top)) return null; // chuột đang ở trên panel
-
-  const { detectedIds } = useImageSelection.getState();
-  for (const element of stack) {
-    if (!(element instanceof HTMLImageElement)) continue;
-    const id = peekImageId(element);
-    if (id !== undefined && detectedIds.has(id)) return id;
-  }
-  return null;
-}
+export type PickModeOptions = HitTestOptions;
 
 /** Bật chế độ chọn. Trả về hàm tắt (gỡ mọi listener). */
 export function startPickMode(options: PickModeOptions): () => void {

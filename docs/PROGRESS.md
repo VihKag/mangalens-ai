@@ -6,8 +6,9 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 3 — Region Selection (Phase 2 HOÀN TẤT 2026-12-01, user test OK)
-- **Bước tiếp theo:** Phase 3.1 — Chế độ khoanh vùng: kéo chuột vẽ hình chữ nhật trên ảnh (chờ user xác nhận bắt đầu Phase 3)
-- **Git:** branch `main`. Phase 1 = 1 commit (6356766); Phase 2: mỗi bước một commit (Conventional Commits) — 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 2.6 (commit cuối của Phase 2)
+- **Bước vừa xong:** 3.1 — Chế độ khoanh vùng: kéo chuột trên ảnh (user test OK, đã commit)
+- **Bước tiếp theo:** 3.2 — Resize (8 handle) + di chuyển vùng
+- **Git:** branch `main`. Phase 1 = 1 commit (6356766); Phase 2: mỗi bước một commit (Conventional Commits) — 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
 
@@ -109,7 +110,7 @@ mangalens-ai/
    │  │  │  ├─ useLayoutTick.ts    # render lại khi scroll/resize (cho khung viền)
    │  │  │  ├─ constants.ts        # CONTENT_UI_TAG, isOwnUi
    │  │  │  ├─ pageImageStats.ts   # trả lời content:getImageStats
-   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights
+   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts, usePageImageStats.ts
    │  │  │  └─ components/        # BackendStatusBadge, PageImagesCard
@@ -118,8 +119,9 @@ mangalens-ai/
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
    │  ├─ background/               # activateTab.ts, healthCheck.ts
    │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts, pixelAccess.ts
-   │  ├─ features/image-selection/ # pickMode.ts, visibleRect.ts
-   │  ├─ stores/                   # Zustand: imageSelection.ts (chọn ảnh), imageScan.ts (kết quả quét)
+   │  ├─ features/image-selection/ # pickMode.ts, hitTest.ts, visibleRect.ts
+   │  ├─ features/region-selection/ # regionMode.ts
+   │  ├─ stores/                   # Zustand: imageSelection.ts, imageScan.ts, regions.ts; interactionMode.ts (chuyển chế độ)
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
    │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
@@ -150,7 +152,8 @@ mangalens-ai/
 - Scanner chưa thấy: ảnh nền CSS, `<canvas>` (một số reader chống tải ảnh vẽ bằng canvas), ảnh trong iframe hoặc shadow DOM của trang.
 - Ảnh lazy chưa tải bị tính "chưa tải xong" (không phải ảnh truyện) → số thứ tự "Đang thấy #…" chỉ tính trong ảnh đã phát hiện. Nếu cần tổng số trang thật (kể cả chưa tải) → cân nhắc ở Phase 9 (batch / webtoon).
 - Chế độ chọn: listener capture của TRANG gắn trên window trước MangaLens vẫn chạy trước (hiếm). Trang có `transform` trên `<body>` có thể làm lệch khung `position: fixed`.
-- Lựa chọn ảnh lưu trong store của content script → mất khi F5 trang (chưa lưu storage).
+- Lựa chọn ảnh và vùng khoanh lưu trong store của content script → mất khi F5 trang (chưa lưu storage).
+- Khoanh vùng chưa có con trỏ hình chữ thập (muốn đổi cursor phải sửa CSS của trang — đang tránh).
 - Test cross-origin không cần Internet: mở trang bằng `127.0.0.1:5500`, ảnh tải từ `localhost:5500` → khác origin.
 - Câu hỏi coordinate mapping (DPR/zoom/CSS scale) → Phase 3.3.
 - Console Windows trên máy này dùng bảng mã cp950: script Python in tiếng Việt có dấu ra console sẽ crash → chỉ in ASCII (hoặc đặt `PYTHONIOENCODING=utf-8`).
@@ -181,11 +184,11 @@ watchImages (MutationObserver + load/error + resize, debounce 200 / maxWait 1000
 
 **Số liệu đã đo (preview):** quét 300 ảnh TB 5.4 ms / max 8.2 ms; 20 tín hiệu DOM liên tiếp → 1 lần quét; pixelAccess khớp 4/4 với thử canvas thật.
 
-## Kế hoạch Phase 3 — Khoanh vùng trên ảnh (dự kiến, chờ user xác nhận)
+## Phase 3 — Khoanh vùng trên ảnh
 
 | Bước | Nội dung |
 |---|---|
-| 3.1 | Chế độ khoanh vùng: kéo chuột trên ảnh truyện → vẽ hình chữ nhật (overlay Shadow DOM), Esc huỷ; dùng lại hit-test của pickMode |
+| 3.1 ✅ | `stores/regions.ts` (vùng lưu toạ độ **tương đối 0–1** theo khung ảnh → tự bám ảnh khi cuộn/zoom; draft + commit; prune khi ảnh biến mất); `features/region-selection/regionMode.ts` (pointerdown/move/up ở pha capture, kẹp trong ảnh, < 10 px = click nhầm, chặn `click` sau khi thả, thả chuột ngoài cửa sổ → kết thúc ở pointermove `buttons === 0`, Esc: huỷ draft / thoát); `features/image-selection/hitTest.ts` (tách `findImageAt` dùng chung); `stores/interactionMode.ts` (chọn ảnh ↔ khoanh vùng loại trừ nhau); `RegionOverlay` (khung vàng V1, V2…, draft nét đứt + kích thước) + `RegionControls` trong panel |
 | 3.2 | Handle resize (8 điểm) + kéo để di chuyển vùng; giới hạn vùng trong khung ảnh |
 | 3.3 | Hệ toạ độ: lưu vùng theo toạ độ **tương đối ảnh** (0–1) để vùng bám ảnh khi cuộn/zoom; đổi sang CSS px (màn hình), device px (cho captureVisibleTab, nhân `devicePixelRatio` — đã gồm browser zoom) và natural px (cho Phase 7); xử lý `object-fit` |
 | 3.4 | Message `bg:captureRegion`: background gọi `captureVisibleTab`, cắt vùng bằng `OffscreenCanvas` + `createImageBitmap`; vùng phải nằm trong viewport (cuộn vào nếu cần) |

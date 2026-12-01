@@ -5,6 +5,7 @@ import { createVisibilityTracker } from '@/features/image-detection/trackVisibil
 import { watchImages, type ImageWatcher } from '@/features/image-detection/watchImages';
 import { useImageScanStore } from '@/stores/imageScan';
 import { useImageSelection } from '@/stores/imageSelection';
+import { useRegions } from '@/stores/regions';
 
 /**
  * Bật watcher + visibility tracker khi panel mount, tắt khi panel unmount (user bấm ✕).
@@ -29,6 +30,8 @@ export function useImageScan() {
       tracker.sync(ids);
       // Báo cho store chọn ảnh: chỉ ảnh truyện mới chọn được; ảnh đã biến mất thì bỏ chọn.
       useImageSelection.getState().setDetected(ids);
+      // Vùng khoanh trên ảnh đã biến mất → xoá vùng.
+      useRegions.getState().pruneRegions(new Set(ids));
 
       totalMs += result.durationMs;
       maxMs = Math.max(maxMs, result.durationMs);
