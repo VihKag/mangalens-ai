@@ -28,12 +28,30 @@ export interface ActivateTabResult {
   action: 'injected' | 'shown';
 }
 
+/** Số liệu ảnh của trang hiện tại, gửi cho popup (Phase 2.5). */
+export interface PageImageStats {
+  /** Panel MangaLens đang mở trên trang (watcher đang chạy). */
+  panelOpen: boolean;
+  /** Số ảnh truyện phát hiện được. */
+  detected: number;
+  /** Số <img> bị loại (icon, ẩn, chưa tải…). */
+  skipped: number;
+  /** Số ảnh đang được chọn. */
+  selected: number;
+  /** Số ảnh truyện đang nằm trên màn hình; null khi panel đóng (không theo dõi). */
+  visible: number | null;
+  /** Đang ở chế độ chọn ảnh. */
+  isPicking: boolean;
+}
+
 export interface ProtocolMap {
   'bg:healthCheck': { request: undefined; response: HealthCheckResult };
   'bg:activateTab': { request: { tabId: number }; response: ActivateTabResult };
 
   'content:ping': { request: undefined; response: { ready: true } };
   'content:show': { request: undefined; response: undefined };
+  /** Popup hỏi thẳng content script (không cần qua background — không có network call). */
+  'content:getImageStats': { request: undefined; response: PageImageStats };
 }
 
 export type MessageType = keyof ProtocolMap;

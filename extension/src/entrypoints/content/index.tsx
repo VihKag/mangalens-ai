@@ -9,6 +9,7 @@ import { registerHandlers } from '@/messaging/core';
 
 import { ContentApp } from './ContentApp';
 import { CONTENT_UI_TAG } from './constants';
+import { getPageImageStats } from './pageImageStats';
 
 declare global {
   interface Window {
@@ -62,6 +63,8 @@ export default defineContentScript({
         if (!ui.mounted) ui.mount();
         return undefined;
       },
+      // ui.mounted = React root khi panel đang mở, undefined khi đã đóng (✕).
+      'content:getImageStats': () => getPageImageStats(ui.mounted !== undefined),
     });
 
     // Extension bị reload/gỡ → ctx bị huỷ → WXT tự gỡ UI; dọn listener + cờ.

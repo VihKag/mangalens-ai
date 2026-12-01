@@ -63,13 +63,7 @@ export function ContentApp({ onClose }: ContentAppProps) {
           </button>
         </div>
 
-        <ScanSummary
-          result={scan.result}
-          info={scan.info}
-          stats={scan.stats}
-          visibleIds={scan.visibleIds}
-          onRescan={scan.rescanNow}
-        />
+        <ScanSummary onRescan={scan.rescanNow} />
 
         <SelectionControls />
 

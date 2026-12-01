@@ -1,18 +1,7 @@
-import {
-  SCAN_TRIGGER_LABEL,
-  SKIP_REASON_LABEL,
-  type ScanInfo,
-  type ScanResult,
-  type SkipReason,
-} from '@/features/image-detection/types';
-
-import type { ScanStats } from '../useImageScan';
+import { SCAN_TRIGGER_LABEL, SKIP_REASON_LABEL, type ScanResult, type SkipReason } from '@/features/image-detection/types';
+import { useImageScanStore } from '@/stores/imageScan';
 
 interface ScanSummaryProps {
-  result: ScanResult | null;
-  info: ScanInfo | null;
-  stats: ScanStats | null;
-  visibleIds: ReadonlySet<string>;
   onRescan: () => void;
 }
 
@@ -43,8 +32,13 @@ function formatRanges(numbers: readonly number[]): string {
   return parts.join(', ');
 }
 
-/** Tóm tắt kết quả quét ảnh trong panel. */
-export function ScanSummary({ result, info, stats, visibleIds, onRescan }: ScanSummaryProps) {
+/** Tóm tắt kết quả quét ảnh trong panel (đọc trực tiếp từ store). */
+export function ScanSummary({ onRescan }: ScanSummaryProps) {
+  const result = useImageScanStore((state) => state.result);
+  const info = useImageScanStore((state) => state.info);
+  const stats = useImageScanStore((state) => state.stats);
+  const visibleIds = useImageScanStore((state) => state.visibleIds);
+
   if (result === null) {
     return <p className="mt-3 text-xs text-slate-500">Đang quét ảnh…</p>;
   }

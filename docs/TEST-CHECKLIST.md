@@ -107,6 +107,13 @@ Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L. Thanh đen trên cù
 - [ ] I10. "Bỏ chọn tất cả" → hết viền, "Đã chọn: 0 ảnh". Đóng panel ✕ khi đang chọn → click ảnh hoạt động bình thường.
 - [ ] I11. Trên `images-dynamic.html`: chọn 1 ảnh vừa thêm rồi "− Xoá trang cuối" → ảnh đó tự bị bỏ chọn.
 
+### J. Popup hiển thị số ảnh (2.5)
+- [ ] J1. Mở `http://127.0.0.1:5500/images-basic.html` (F5 trước), mở popup → thẻ "Trang hiện tại": "MangaLens chưa chạy trên trang này…", nút "Kích hoạt trên trang này".
+- [ ] J2. Kích hoạt (Alt+Shift+L), mở lại popup → 3 ô: **3** ảnh truyện · **0** đã chọn · "đang thấy" là một số; dòng dưới "Panel đang mở · bỏ qua 5 ảnh"; nút thành "Xem panel trên trang".
+- [ ] J3. Bật "Chọn ảnh" trên panel, chọn 2 ảnh, mở popup → **2** đã chọn, "đang ở chế độ chọn ảnh". (Mở popup sẽ làm trang mất focus — bình thường.)
+- [ ] J4. Đóng panel ✕, mở popup → "Panel đang đóng · số liệu vừa quét lại", "đang thấy" = **—**, đã chọn vẫn **2**; nút thành "Mở lại panel" → bấm → panel hiện lại.
+- [ ] J5. Trên `chrome://extensions` mở popup → "MangaLens chưa chạy trên trang này".
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|

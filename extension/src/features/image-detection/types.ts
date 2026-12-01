@@ -86,3 +86,10 @@ export interface ScanInfo {
   /** Các nguyên nhân đã được gộp vào lần quét này. */
   triggers: ScanTrigger[];
 }
+
+/** Thống kê thời gian quét — để biết scanner có đủ nhanh trên trang nhiều ảnh không. */
+export interface ScanStats {
+  lastMs: number;
+  avgMs: number;
+  maxMs: number;
+}

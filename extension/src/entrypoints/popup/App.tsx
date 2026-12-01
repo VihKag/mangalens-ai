@@ -10,7 +10,9 @@ import { translationStyleItem } from '@/storage/settings';
 import { isTranslationStyle } from '@/types/settings';
 
 import { BackendStatusBadge } from './components/BackendStatusBadge';
+import { PageImagesCard } from './components/PageImagesCard';
 import { useBackendHealth } from './useBackendHealth';
+import { usePageImageStats } from './usePageImageStats';
 
 /** Mở options page (tab mới, hoặc focus tab đang mở) rồi đóng popup. */
 async function openSettings(): Promise<void> {
@@ -28,7 +30,16 @@ type ActivateState = { kind: 'idle' } | { kind: 'working' } | { kind: 'error'; m
 function App() {
   const style = useStorageItem(translationStyleItem, isTranslationStyle);
   const backend = useBackendHealth();
+  const page = usePageImageStats();
   const [activate, setActivate] = useState<ActivateState>({ kind: 'idle' });
+
+  // Nhãn nút theo trạng thái trang: chưa có content script / panel đã đóng / panel đang mở.
+  const activateLabel =
+    page.state.kind !== 'ready'
+      ? 'Kích hoạt trên trang này'
+      : page.state.stats.panelOpen
+        ? 'Xem panel trên trang'
+        : 'Mở lại panel';
 
   async function handleActivate() {
     setActivate({ kind: 'working' });
@@ -45,6 +56,8 @@ function App() {
   return (
     <main className="w-80 space-y-4 bg-white p-4 font-sans text-slate-800">
       <BrandHeader />
+
+      <PageImagesCard state={page.state} onRefresh={() => void page.refresh()} />
 
       <BackendStatusBadge
         status={backend.status}
@@ -71,7 +84,7 @@ function App() {
           disabled={activate.kind === 'working'}
           className="w-full rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-wait disabled:opacity-70"
         >
-          {activate.kind === 'working' ? 'Đang kích hoạt…' : 'Kích hoạt trên trang này'}
+          {activate.kind === 'working' ? 'Đang kích hoạt…' : activateLabel}
         </button>
 
         {activate.kind === 'error' && (

@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 2 — Webpage Image Detection (Phase 1 hoàn tất + commit 6356766)
-- **Bước vừa xong:** 2.4 — Chế độ chọn ảnh: hover tô viền, click chọn (user test OK, đã commit)
-- **Bước tiếp theo:** 2.5 — Message `content:getImages` → popup hiển thị số ảnh
+- **Bước vừa xong:** 2.5 — Popup hiển thị số ảnh của trang (user test OK, đã commit)
+- **Bước tiếp theo:** 2.6 — Ghi nhận ảnh cross-origin + tổng kết Phase 2
 - **Git:** branch `main`, commit đầu tiên = toàn bộ Phase 1. Từ Phase 2: mỗi bước một commit (Conventional Commits)
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
@@ -74,6 +74,7 @@ Quyết định phát sinh trong Phase 1:
 | `bg:activateTab` | popup → background | `{tabId}` → `{action: 'injected' \| 'shown'}` |
 | `content:ping` | background → content | — → `{ready: true}` |
 | `content:show` | background → content | — → — |
+| `content:getImageStats` | popup → content | — → `PageImageStats` |
 
 **Phím tắt:** Alt+Shift+M mở popup · Alt+Shift+L kích hoạt trên trang.
 
@@ -105,17 +106,18 @@ mangalens-ai/
    │  │  │  ├─ useImageScan.ts     # bật/tắt watchImages theo vòng đời panel
    │  │  │  ├─ useLayoutTick.ts    # render lại khi scroll/resize (cho khung viền)
    │  │  │  ├─ constants.ts        # CONTENT_UI_TAG, isOwnUi
+   │  │  │  ├─ pageImageStats.ts   # trả lời content:getImageStats
    │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights
    │  │  ├─ popup/
-   │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts
-   │  │  │  └─ components/BackendStatusBadge.tsx
+   │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts, usePageImageStats.ts
+   │  │  │  └─ components/        # BackendStatusBadge, PageImagesCard
    │  │  └─ options/               # tab riêng (manifest.open_in_tab)
    │  │     ├─ index.html, main.tsx, App.tsx
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
    │  ├─ background/               # activateTab.ts, healthCheck.ts
    │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts
    │  ├─ features/image-selection/ # pickMode.ts, visibleRect.ts
-   │  ├─ stores/imageSelection.ts  # Zustand store chọn ảnh
+   │  ├─ stores/                   # Zustand: imageSelection.ts (chọn ảnh), imageScan.ts (kết quả quét)
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
    │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
@@ -159,7 +161,7 @@ mangalens-ai/
 | 2.2 ✅ | `watchImages` tự quét lại: `MutationObserver` (thêm/xoá `<img>`, đổi `src`/`srcset`), `load`/`error` ở pha capture, `resize`; gộp tín hiệu bằng `lib/scheduler.ts` (debounce 200 ms + maxWait 1000 ms); watcher chạy khi panel mở, dừng khi đóng; lý do loại mới `placeholder` (file gốc < 50 px bị kéo giãn — GIF 1×1 của lazy-load); panel hiện số lần quét + nguyên nhân; trang test `images-dynamic.html` |
 | 2.3 ✅ | `imageRegistry.ts` (id ↔ element qua WeakMap + WeakRef); `trackVisibility.ts` dùng IntersectionObserver (không nghe `scroll`) → panel "Đang thấy: #…"; bỏ trường `isInViewport` (chỉ đúng lúc quét); panel hiện thời gian quét last/TB/max; `console.table` giới hạn 50 dòng; trang `webtoon-long.html` (?count, ?lazy) + 4 dải SVG tiếng Hàn. Đo trong preview: quét 300 ảnh TB 5.4 ms, max 8.2 ms (< 1 frame 16 ms) |
 | 2.4 ✅ | Store Zustand `imageSelection` (isPicking, hoveredId, selectedIds theo thứ tự, detectedIds); `features/image-selection/pickMode.ts`: hit-test bằng `elementsFromPoint` (xuyên lớp phủ chống lưu), listener capture trên window chặn pointerdown/mousedown/mouseup/click/dragstart khi trúng ảnh, Esc thoát; `peekImageId` (không cấp id cho ảnh chuột lướt qua); `ImageHighlights` + `useLayoutTick` (vẽ lại khi scroll/resize, 1 lần/frame) + `visibleRect.ts` (clip-path theo khung cuộn); panel: nút Chọn ảnh / Dừng, số ảnh đã chọn, Bỏ chọn tất cả; trang test `images-pick.html` |
-| 2.5 | Message `content:getImages` → popup hiển thị số ảnh phát hiện |
+| 2.5 ✅ | Message `content:getImageStats` (popup → content TRỰC TIẾP qua `tabs.sendMessage`, không qua background) trả `PageImageStats` {panelOpen, detected, skipped, selected, visible, isPicking}; panel đóng → quét 1 lần tại chỗ, visible = null; kết quả quét chuyển từ React state sang store Zustand `stores/imageScan.ts` (đọc được ngoài React); popup: thẻ "Trang hiện tại" (3 ô số + ↻) và nhãn nút kích hoạt đổi theo trạng thái (Kích hoạt / Mở lại panel / Xem panel trên trang) |
 | 2.6 | Ghi nhận ảnh cross-origin (chỉ để biết; MVP vẫn chụp bằng captureVisibleTab) |
 
 ## Tiếp tục trong cuộc hội thoại mới
