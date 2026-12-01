@@ -1,0 +1,55 @@
+/**
+ * Kiểu dữ liệu cho settings của MangaLens AI.
+ * File này chỉ chứa type + hằng số — KHÔNG gọi API của Chrome,
+ * nên dùng được ở mọi nơi (popup, options, content, background).
+ */
+
+/** Danh sách phong cách dịch. `as const` giúp TypeScript hiểu đây là tuple cố định. */
+export const TRANSLATION_STYLES = ['natural', 'casual', 'formal', 'literal', 'manga'] as const;
+
+/** 'natural' | 'casual' | 'formal' | 'literal' | 'manga' — suy ra từ mảng ở trên. */
+export type TranslationStyle = (typeof TRANSLATION_STYLES)[number];
+
+export const DEFAULT_TRANSLATION_STYLE: TranslationStyle = 'natural';
+
+/** Nhãn hiển thị cho UI. `Record` bắt buộc phải có đủ mọi style — thiếu là lỗi compile. */
+export const TRANSLATION_STYLE_INFO: Record<TranslationStyle, { label: string; hint: string }> = {
+  natural: { label: 'Tự nhiên', hint: 'Câu thoại trôi chảy như người Việt nói.' },
+  casual: { label: 'Thân mật', hint: 'Đời thường, nhiều khẩu ngữ.' },
+  formal: { label: 'Trang trọng', hint: 'Lịch sự, ít tiếng lóng.' },
+  literal: { label: 'Sát nghĩa', hint: 'Bám sát câu gốc, phục vụ học ngôn ngữ.' },
+  manga: { label: 'Manga / Anime', hint: 'Giữ sắc thái và cách xưng hô kiểu truyện tranh.' },
+};
+
+/**
+ * Type guard: kiểm tra giá trị đọc từ storage có hợp lệ không.
+ * Storage có thể chứa dữ liệu cũ/sai (do phiên bản trước hoặc do sửa tay),
+ * nên không được tin tưởng mù quáng.
+ */
+export function isTranslationStyle(value: unknown): value is TranslationStyle {
+  return typeof value === 'string' && (TRANSLATION_STYLES as readonly string[]).includes(value);
+}
+
+/** Cách hiển thị bản dịch. 'inImage' sẽ hoạt động từ Phase 7. */
+export const DISPLAY_MODES = ['popup', 'inImage'] as const;
+
+export type DisplayMode = (typeof DISPLAY_MODES)[number];
+
+export const DEFAULT_DISPLAY_MODE: DisplayMode = 'popup';
+
+export const DISPLAY_MODE_INFO: Record<DisplayMode, { label: string; hint: string; available: boolean }> = {
+  popup: {
+    label: 'Popup',
+    hint: 'Hiện bản gốc và bản dịch trong một khung nổi cạnh vùng đã chọn.',
+    available: true,
+  },
+  inImage: {
+    label: 'Trong ảnh',
+    hint: 'Vẽ bản dịch đè lên đúng vị trí chữ gốc (Phase 7).',
+    available: false,
+  },
+};
+
+export function isDisplayMode(value: unknown): value is DisplayMode {
+  return typeof value === 'string' && (DISPLAY_MODES as readonly string[]).includes(value);
+}

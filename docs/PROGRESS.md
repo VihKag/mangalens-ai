@@ -1,0 +1,147 @@
+# MangaLens AI — Nhật ký tiến độ
+
+> Dán file này vào đầu cuộc hội thoại mới với Claude để tiếp tục đúng chỗ
+> (xem mục "Tiếp tục trong cuộc hội thoại mới" ở cuối).
+
+## Trạng thái hiện tại
+
+- **Phase:** 1 — Project Initialization → **HOÀN TẤT** (2026-12-01; `docs/TEST-CHECKLIST.md` Phase 1 đạt hết)
+- **Bước tiếp theo:** Phase 2.1 — Image scanner (phát hiện ảnh trên trang) — chờ user xác nhận bắt đầu Phase 2
+- **Git:** branch `main`, commit đầu tiên = toàn bộ Phase 1. Từ Phase 2: mỗi bước một commit (Conventional Commits)
+
+## Quyết định kiến trúc (đã xác nhận 2026-12-01)
+
+| ID | Quyết định |
+|---|---|
+| D1 | WXT (Vite) + React + TypeScript strict + Tailwind; UI trong content script đặt trong Shadow DOM |
+| D2 | Backend local Python FastAPI; OCR = PaddleOCR (manga-ocr ở Phase 9) |
+| D3 | LLM provider abstraction: Groq chính, Gemini free dự phòng, KHÔNG dùng DeepSeek (zero budget) |
+| D4 | MVP chụp vùng bằng `chrome.tabs.captureVisibleTab`; fetch ảnh gốc để sau |
+| D5 | Mọi network call đi qua background service worker; API key chỉ nằm trong `.env` của backend |
+| D6 | Không PostgreSQL / tài khoản trong MVP; dùng `chrome.storage` + IndexedDB |
+
+Quyết định phát sinh trong Phase 1:
+
+| ID | Quyết định | Lý do |
+|---|---|---|
+| D7 | Source trong `extension/src/` (`srcDir: 'src'`) | Gom code, alias `@/` gọn |
+| D8 | Content script **inject theo yêu cầu** (`registration: 'runtime'`, không `matches`) | Không xin host permission; chỉ chạy khi user kích hoạt |
+| D9 | CSS content UI = `content-ui.css?inline`, theme Tailwind đổi sang **px** | Không cần web_accessible_resources; không phụ thuộc font-size của trang |
+| D10 | Messaging tự viết, có kiểu (`messaging/protocol.ts`) thay vì thêm thư viện | Ít dependency, dễ hiểu; tiền tố `bg:` / `content:` = người nhận |
+| D11 | Zustand hoãn tới khi content UI có state phức tạp (Phase 2.4 / 3) | Popup/options chỉ cần storage + hook |
+
+## Phiên bản (lock thực tế)
+
+| Package | Version | Ghi chú |
+|---|---|---|
+| Node | 24.12 | npm 11.6 |
+| Chrome | 158 | `minimum_chrome_version` = 116 |
+| wxt | 0.21.5 | |
+| vite | 8.4.0 | do WXT kéo về |
+| react / react-dom | 19.3.1 | |
+| @wxt-dev/module-react | 1.2.2 | |
+| tailwindcss / @tailwindcss/vite | 4.3.5 | Tailwind v4: cấu hình bằng CSS (`@theme`), không còn tailwind.config.js |
+| typescript | 5.9.3 | **Không lên 7.x** — TS 7 là bản native (Go), template WXT vẫn dùng 5.9 |
+| Python (máy) | 3.14 | Quá mới cho PaddlePaddle → Phase 4 cần venv 3.11/3.12 |
+
+## Tổng kết Phase 1
+
+**Kết quả:** extension MV3 chạy được với popup, options, content script (Shadow DOM), background và typed messaging. Chưa có OCR / dịch.
+
+| Bước | Nội dung |
+|---|---|
+| 1.1 | Kiểm tra môi trường |
+| 1.2 | Scaffold WXT React template, TS strict + `noUnused*` |
+| 1.3 | Tailwind v4 qua plugin Vite; token màu `brand-*` |
+| 1.4 | Manifest: `activeTab`, `scripting`, `storage`, host `http://127.0.0.1/*`, Chrome ≥116, phím tắt |
+| 1.5 | `src/`; popup + `useStorageItem` (WXT storage, watch + validate) |
+| 1.6 | Options page (tab riêng): phong cách dịch, display mode, backend URL (validate), khôi phục mặc định |
+| 1.7 | Content script inject theo yêu cầu; UI React trong `createShadowRootUi` + `isolateEvents`; CSS px |
+| 1.8 | Typed messaging; background: `bg:healthCheck`, `bg:activateTab`; phím tắt Alt+Shift+L; badge lỗi |
+| 1.9 | `npm run check`, README, `docs/TEST-CHECKLIST.md`, tổng kết này |
+
+**Settings hiện có** (`chrome.storage.sync`): `translationStyle` (natural|casual|formal|literal|manga), `displayMode` (popup|inImage), `backendUrl` (mặc định `http://127.0.0.1:8000`).
+
+**Message hiện có** (`src/messaging/protocol.ts`):
+
+| Message | Người gửi → nhận | Request → Response |
+|---|---|---|
+| `bg:healthCheck` | popup → background | — → `{status, url, latencyMs?, error?}` |
+| `bg:activateTab` | popup → background | `{tabId}` → `{action: 'injected' \| 'shown'}` |
+| `content:ping` | background → content | — → `{ready: true}` |
+| `content:show` | background → content | — → — |
+
+**Phím tắt:** Alt+Shift+M mở popup · Alt+Shift+L kích hoạt trên trang.
+
+## Cấu trúc thư mục
+
+```
+mangalens-ai/
+├─ README.md                       # tổng quan + cách chạy + giải thích quyền
+├─ .gitignore                      # .env, .venv, __pycache__…
+├─ docs/
+│  ├─ PROGRESS.md                  # file này
+│  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
+├─ test-pages/
+│  ├─ hostile-css.html             # trang CSS xấu để test cách ly Shadow DOM
+│  └─ fake-backend/health          # file JSON giả lập GET /health
+└─ extension/                      # WXT project (srcDir = src)
+   ├─ src/
+   │  ├─ entrypoints/
+   │  │  ├─ background.ts          # đăng ký handler bg:* + phím tắt activate-page
+   │  │  ├─ content/               # inject theo yêu cầu (registration: runtime)
+   │  │  │  ├─ index.tsx           # createShadowRootUi + handler content:ping/show
+   │  │  │  └─ ContentApp.tsx      # panel trạng thái góc phải dưới
+   │  │  ├─ popup/
+   │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts
+   │  │  │  └─ components/BackendStatusBadge.tsx
+   │  │  └─ options/               # tab riêng (manifest.open_in_tab)
+   │  │     ├─ index.html, main.tsx, App.tsx
+   │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
+   │  ├─ background/               # activateTab.ts, healthCheck.ts
+   │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
+   │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
+   │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
+   │  ├─ lib/                      # backendUrl.ts, contentScript.ts
+   │  ├─ storage/settings.ts       # storage items + resetAllSettings
+   │  ├─ types/                    # settings.ts, backend.ts (không gọi Chrome API)
+   │  └─ assets/styles/            # tokens.css, tailwind.css (trang), content-ui.css (Shadow DOM, px)
+   ├─ public/icon/                 # icon mặc định của template (thay ở Phase 10)
+   ├─ wxt.config.ts                # srcDir, Tailwind plugin, manifest, commands
+   ├─ tsconfig.json
+   ├─ README.md                    # lệnh + cấu trúc src/
+   └─ package.json                 # scripts: dev, build, compile, check, zip
+```
+
+**Quy ước:** import `@/…` → `extension/src/…`. Component dùng ở 1 entrypoint → để cạnh entrypoint; dùng từ 2 nơi trở lên → `src/components`. Thêm message = thêm 1 dòng `ProtocolMap` + đăng ký handler ở đúng context.
+
+## Known issues / ghi chú kỹ thuật
+
+- WXT: `registration: 'runtime'` sẽ thêm `matches` vào `host_permissions` → KHÔNG khai báo `matches` cho content script. `cssInjectionMode: 'ui'` cần web_accessible_resources theo `matches` → dùng `'manual'` + `css` từ `?inline`.
+- WXT tự vô hiệu hoá content script cũ khi bản mới khởi động (sự kiện `wxt:content-script-started`) → reload extension rồi kích hoạt lại không cần F5.
+- Bản dev (`npm run dev`) có thêm quyền `tabs`, `scripting`, host dev server — do WXT thêm để hot reload; bản `npm run build` mới là manifest thật.
+- Tailwind v4 + Shadow DOM: `@property` được `createShadowRootUi` tự tách ra gắn vào document; `rem` xử lý bằng theme px trong `content-ui.css`. Dùng class kích thước mới (text-2xl, rounded-2xl…) trong content UI → thêm biến px tương ứng.
+- Chrome chỉ đọc `suggested_key` khi cài lần đầu → phím tắt mới cần gỡ + load lại extension hoặc gán tay ở chrome://extensions/shortcuts.
+- Messaging: listener dùng `sendResponse` + `return true`. Handler không khớp → `return false` để context khác trả lời.
+- Content script chỉ inject vào frame chính (không iframe) → xem lại ở Phase 2 nếu trang truyện đặt ảnh trong iframe.
+- Phase 7: cần `optional_host_permissions` để fetch ảnh gốc (xin quyền lúc runtime).
+- Icon extension vẫn là icon mặc định của template.
+- Câu hỏi coordinate mapping (DPR/zoom/CSS scale) để dành tới Phase 3.
+- `D:\StudioCode\.claude\launch.json` có config `mangalens-popup-preview` (python http.server phục vụ `.output/chrome-mv3`) — chỉ dùng để Claude xem trước UI.
+
+## Kế hoạch Phase 2 — Phát hiện ảnh trên trang (dự kiến, chờ user xác nhận)
+
+| Bước | Nội dung |
+|---|---|
+| 2.1 | Image scanner: quét `<img>` đủ lớn (lọc icon/avatar), đo kích thước gốc (`naturalWidth`) vs hiển thị |
+| 2.2 | Ảnh động & lazy-load: `MutationObserver` (ảnh mới, `src`/`srcset` đổi) + sự kiện `load` |
+| 2.3 | Trang test webtoon dài (ảnh placeholder tự sinh, không dùng truyện có bản quyền) + hiệu năng khi cuộn |
+| 2.4 | Hover highlight + click chọn ảnh (overlay trong Shadow DOM); cân nhắc đưa Zustand vào |
+| 2.5 | Message `content:getImages` → popup hiển thị số ảnh phát hiện |
+| 2.6 | Ghi nhận ảnh cross-origin (chỉ để biết; MVP vẫn chụp bằng captureVisibleTab) |
+
+## Tiếp tục trong cuộc hội thoại mới
+
+Dán đoạn sau (kèm toàn bộ file này) cho Claude:
+
+> Tôi đang làm dự án MangaLens AI theo chế độ mentor từng bước (giải thích trước khi code, code đầy đủ có đường dẫn file, hướng dẫn test, chờ tôi xác nhận rồi mới sang bước tiếp, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh). Dự án ở `D:\StudioCode\mangalens-ai`. Đây là PROGRESS.md hiện tại. Hãy đọc code để xác nhận trạng thái rồi bắt đầu bước tiếp theo ghi trong file.

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MangaLens test — CSS "khó chịu"</title>
+    <style>
+      /*
+       * Trang thử nghiệm cố tình dùng CSS xấu để kiểm tra UI của MangaLens
+       * có bị ảnh hưởng không (Shadow DOM + px thay cho rem).
+       */
+      html {
+        font-size: 10px; /* rem nhỏ → nếu UI dùng rem sẽ co lại */
+      }
+      * {
+        color: #c00 !important;
+        font-family: 'Times New Roman', serif !important;
+        box-sizing: content-box;
+      }
+      div,
+      p,
+      button {
+        border: 2px dashed #0a0 !important;
+        margin: 6px;
+      }
+      button {
+        background: yellow !important;
+        font-size: 24px;
+      }
+      body {
+        background: #fdf6e3;
+        padding: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Trang thử nghiệm CSS "khó chịu"</h1>
+    <p>
+      Trang này đặt <code>html { font-size: 10px }</code>, ép mọi chữ thành màu đỏ, font serif, và vẽ viền xanh đứt
+      nét quanh mọi div/p/button.
+    </p>
+    <p>
+      Nếu UI MangaLens ở góc phải dưới vẫn giữ màu, font, kích thước bình thường và không có viền xanh, nghĩa là Shadow
+      DOM đã cách ly CSS thành công.
+    </p>
+    <div>Một khối div bình thường của trang.</div>
+    <button type="button">Nút của trang</button>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+{
+  // Kế thừa config do WXT sinh ra (.wxt/tsconfig.json): đã bật "strict",
+  // "noUncheckedIndexedAccess", path alias "@/*" và auto-import types.
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+
+    // Bổ sung thêm cho MangaLens AI (chặt hơn mặc định):
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "forceConsistentCasingInFileNames": true
+  }
+}

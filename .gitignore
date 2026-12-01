@@ -1,0 +1,15 @@
+# --- Chung cho cả repo ---
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# --- Python backend (Phase 4) ---
+__pycache__/
+*.pyc
+.venv/
+venv/

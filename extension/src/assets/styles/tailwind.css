@@ -1,0 +1,6 @@
+/*
+ * Stylesheet Tailwind cho các TRANG của extension (popup, options).
+ * Content script dùng file riêng: content-ui.css (xem lý do trong file đó).
+ */
+@import 'tailwindcss';
+@import './tokens.css';

@@ -1,0 +1,30 @@
+/*
+ * Stylesheet Tailwind cho UI của content script (nằm trong Shadow DOM trên trang web).
+ *
+ * VẤN ĐỀ: Tailwind tính kích thước bằng `rem`. Trong Shadow DOM, `rem` vẫn
+ * dựa vào font-size của thẻ <html> CỦA TRANG WEB. Trang đặt html{font-size:10px}
+ * → UI của mình co lại 62.5%; trang đặt 20px → UI phình to.
+ *
+ * GIẢI PHÁP: ghi đè các biến theme của Tailwind sang `px` (không phụ thuộc trang).
+ * Tailwind v4 tính spacing = calc(var(--spacing) * N) → chỉ cần đổi --spacing.
+ *
+ * Phần @property của Tailwind: createShadowRootUi (WXT) tự tách ra và gắn vào
+ * document, vì @property không có tác dụng bên trong shadow root.
+ */
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme {
+  --spacing: 4px;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}

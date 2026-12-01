@@ -1,0 +1,90 @@
+import { useState } from 'react';
+
+import { BrandHeader } from '@/components/BrandHeader';
+import { StyleSelect } from '@/components/settings/StyleSelect';
+import { useStorageItem } from '@/hooks/useStorageItem';
+import { isValidBackendUrl } from '@/lib/backendUrl';
+import {
+  backendUrlItem,
+  displayModeItem,
+  resetAllSettings,
+  translationStyleItem,
+} from '@/storage/settings';
+import { isDisplayMode, isTranslationStyle } from '@/types/settings';
+
+import { BackendUrlField } from './components/BackendUrlField';
+import { DisplayModeField } from './components/DisplayModeField';
+import { SettingsSection } from './components/SettingsSection';
+
+/**
+ * Trang cài đặt (options page), mở trong tab riêng.
+ * Dùng chung storage item + component với popup → đổi ở đây, popup tự thấy.
+ */
+function App() {
+  const style = useStorageItem(translationStyleItem, isTranslationStyle);
+  const displayMode = useStorageItem(displayModeItem, isDisplayMode);
+  const backendUrl = useStorageItem(backendUrlItem, isValidBackendUrl);
+  const [resetError, setResetError] = useState<string | null>(null);
+
+  const isLoaded = style.isLoaded && displayMode.isLoaded && backendUrl.isLoaded;
+  const storageError = style.error ?? displayMode.error ?? backendUrl.error ?? resetError;
+
+  async function handleReset() {
+    if (!window.confirm('Khôi phục toàn bộ cài đặt về mặc định?')) return;
+    try {
+      await resetAllSettings();
+      setResetError(null);
+    } catch (err: unknown) {
+      setResetError(`Không khôi phục được: ${String(err)}`);
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-2xl space-y-6 px-4 py-8 font-sans text-slate-800">
+      <BrandHeader subtitle="Cài đặt" />
+
+      {storageError && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          {storageError}
+        </p>
+      )}
+
+      <SettingsSection title="Bản dịch" description="Áp dụng cho các lần dịch tiếp theo.">
+        <StyleSelect
+          value={style.value}
+          onChange={(next) => void style.setValue(next)}
+          disabled={!isLoaded}
+        />
+      </SettingsSection>
+
+      <SettingsSection title="Hiển thị" description="Bản dịch xuất hiện như thế nào trên trang.">
+        <DisplayModeField
+          value={displayMode.value}
+          onChange={(next) => void displayMode.setValue(next)}
+          disabled={!isLoaded}
+        />
+      </SettingsSection>
+
+      <SettingsSection
+        title="Backend"
+        description="Server Python chạy trên máy bạn, làm OCR và gọi AI dịch. API key nằm ở backend, không lưu trong extension."
+      >
+        <BackendUrlField value={backendUrl.value} onSave={backendUrl.setValue} disabled={!isLoaded} />
+      </SettingsSection>
+
+      <footer className="flex items-center justify-between border-t border-slate-200 pt-4 text-xs text-slate-500">
+        <span>Cài đặt được lưu tự động và đồng bộ theo tài khoản Chrome.</span>
+        <button
+          type="button"
+          onClick={() => void handleReset()}
+          disabled={!isLoaded}
+          className="rounded-md px-2 py-1 font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+        >
+          Khôi phục mặc định
+        </button>
+      </footer>
+    </main>
+  );
+}
+
+export default App;

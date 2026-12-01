@@ -1,0 +1,68 @@
+# MangaLens AI — Checklist test thủ công (regression)
+
+> Chạy lại toàn bộ checklist này **trước mỗi commit lớn / cuối mỗi phase**.
+> Mỗi phase mới sẽ thêm một mục vào cuối file. Đánh `[x]` khi đạt, ghi chú khi lỗi.
+
+## Chuẩn bị
+
+1. Build bản thật:
+   ```powershell
+   cd D:\StudioCode\mangalens-ai\extension
+   npm run check
+   ```
+   Kết quả: `tsc` không báo lỗi, build `✔ Finished`.
+2. `chrome://extensions` → Remove MangaLens AI (nếu có) → **Load unpacked** → `extension\.output\chrome-mv3`.
+3. Terminal A — trang test:
+   ```powershell
+   python -m http.server 5500 --bind 127.0.0.1 -d D:\StudioCode\mangalens-ai\test-pages
+   ```
+4. Terminal B — backend giả (bật/tắt theo từng bước):
+   ```powershell
+   python -m http.server 8000 --bind 127.0.0.1 -d D:\StudioCode\mangalens-ai\test-pages\fake-backend
+   ```
+
+---
+
+## Phase 1 — Khung extension
+
+### A. Cài đặt & quyền
+- [ ] A1. Load unpacked không có lỗi đỏ; thẻ extension tên **MangaLens AI**, version **0.1.0**.
+- [ ] A2. Details → Permissions: không có cảnh báo "đọc lịch sử" hay "mọi trang web"; không còn google.com.
+- [ ] A3. `chrome://extensions/shortcuts`: Alt+Shift+M (Mở MangaLens AI), Alt+Shift+L (Kích hoạt…).
+- [ ] A4. Link **service worker** → Console có `[MangaLens] background ready`, không có lỗi đỏ.
+
+### B. Popup
+- [ ] B1. Bấm icon → popup: header ML + v0.1.0, khung Backend, dropdown phong cách, nút tím "Kích hoạt trên trang này", nút ⚙ Cài đặt.
+- [ ] B2. Alt+Shift+M cũng mở popup.
+- [ ] B3. Đổi phong cách → đóng/mở lại popup → giữ nguyên.
+- [ ] B4. Backend giả **tắt** → chấm đỏ "Không kết nối được" + lý do + URL.
+- [ ] B5. Backend giả **bật** → bấm ↻ → chấm xanh "Đã kết nối" + `… ms`.
+
+### C. Options page
+- [ ] C1. ⚙ Cài đặt → mở tab "Cài đặt — MangaLens AI", popup tự đóng.
+- [ ] C2. 3 thẻ: Bản dịch / Hiển thị (Trong ảnh bị khoá "sắp có") / Backend.
+- [ ] C3. URL `http://localhost:8000` → lỗi đỏ gợi ý 127.0.0.1; `http://127.0.0.1:9000/` → lưu thành `http://127.0.0.1:9000`, "Đã lưu ✓".
+- [ ] C4. Đổi URL sang `:9000` → popup báo offline với URL `:9000`; đổi lại `:8000` → online.
+- [ ] C5. Tab `chrome-extension://<ID>/popup.html` cạnh tab options: đổi phong cách ở options → tab popup tự đổi.
+- [ ] C6. "Khôi phục mặc định" → cả 3 setting về mặc định.
+
+### D. Content script & Shadow DOM
+Mở `http://127.0.0.1:5500/hostile-css.html`.
+- [ ] D1. Popup → "Kích hoạt trên trang này" → popup đóng, panel góc phải dưới.
+- [ ] D2. Panel không bị CSS trang ảnh hưởng: chữ xám không chân, không viền xanh, có bóng đổ, kích thước bình thường.
+- [ ] D3. Kích hoạt lần 2 → vẫn **1** panel (F12 → Elements: chỉ một `<mangalens-ui>`).
+- [ ] D4. ✕ → panel biến mất; kích hoạt lại → panel hiện lại.
+- [ ] D5. Đổi phong cách trong options → panel cập nhật ngay.
+- [ ] D6. F5 trang → panel mất; **Alt+Shift+L** → panel hiện (không mở popup).
+- [ ] D7. Trên một trang thật (vd. wikipedia.org) → kích hoạt được, panel hiển thị đúng.
+
+### E. Lỗi & trường hợp biên
+- [ ] E1. Trên `chrome://extensions` → popup "Kích hoạt" → thông báo lỗi tiếng Việt (trang hệ thống).
+- [ ] E2. Trên Chrome Web Store → Alt+Shift+L → icon có badge đỏ "!", tooltip ghi lý do. Sang trang thường kích hoạt thành công → badge biến mất ở tab đó.
+- [ ] E3. Trang test đang có panel → `chrome://extensions` bấm ⟳ reload extension → quay lại trang test (KHÔNG F5) → Alt+Shift+L → panel cũ được thay bằng panel mới, vẫn chỉ **1** `<mangalens-ui>`.
+- [ ] E4. Để Chrome rảnh > 1 phút (service worker tự tắt, link hiện "Inactive") → mở popup → trạng thái backend vẫn kiểm tra được; Alt+Shift+L vẫn hoạt động.
+
+### Ghi chú kết quả
+| Mục | Kết quả | Ghi chú |
+|---|---|---|
+| | | |

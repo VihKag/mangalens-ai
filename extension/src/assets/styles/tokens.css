@@ -1,0 +1,13 @@
+/*
+ * Design tokens của MangaLens AI — dùng chung cho MỌI stylesheet Tailwind.
+ * Mỗi biến --color-brand-* sinh ra các class như bg-brand-500, text-brand-600...
+ */
+@theme {
+  --color-brand-50: oklch(0.97 0.02 300);
+  --color-brand-100: oklch(0.94 0.04 300);
+  --color-brand-500: oklch(0.6 0.2 300);
+  --color-brand-600: oklch(0.52 0.21 300);
+  --color-brand-700: oklch(0.45 0.19 300);
+
+  --font-sans: 'Segoe UI', system-ui, -apple-system, 'Noto Sans', sans-serif;
+}

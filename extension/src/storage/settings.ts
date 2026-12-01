@@ -1,0 +1,44 @@
+/**
+ * Các "storage item" cho settings, dùng WXT storage (bọc quanh chrome.storage).
+ *
+ * Vì sao `sync:`? chrome.storage.sync tự đồng bộ giữa các máy Chrome cùng tài khoản
+ * (giới hạn ~100KB tổng, 8KB/item) — hợp với settings nhỏ.
+ * Dữ liệu lớn (cache dịch, dictionary) sẽ dùng IndexedDB ở Phase 5.
+ *
+ * Mọi context (popup, options, content, background) import từ file này
+ * → chỉ có MỘT nơi định nghĩa key + giá trị mặc định.
+ */
+import { storage } from '#imports';
+
+import { DEFAULT_BACKEND_URL } from '@/lib/backendUrl';
+import {
+  DEFAULT_DISPLAY_MODE,
+  DEFAULT_TRANSLATION_STYLE,
+  type DisplayMode,
+  type TranslationStyle,
+} from '@/types/settings';
+
+export const translationStyleItem = storage.defineItem<TranslationStyle>('sync:translationStyle', {
+  fallback: DEFAULT_TRANSLATION_STYLE,
+  // Khi đổi cấu trúc dữ liệu sau này, tăng version + thêm migrations.
+  version: 1,
+});
+
+export const displayModeItem = storage.defineItem<DisplayMode>('sync:displayMode', {
+  fallback: DEFAULT_DISPLAY_MODE,
+  version: 1,
+});
+
+export const backendUrlItem = storage.defineItem<string>('sync:backendUrl', {
+  fallback: DEFAULT_BACKEND_URL,
+  version: 1,
+});
+
+/** Xoá toàn bộ settings → mọi item quay về `fallback`. */
+export async function resetAllSettings(): Promise<void> {
+  await Promise.all([
+    translationStyleItem.removeValue(),
+    displayModeItem.removeValue(),
+    backendUrlItem.removeValue(),
+  ]);
+}
