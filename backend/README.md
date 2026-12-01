@@ -34,6 +34,15 @@ py -3.12 -m venv .venv
 Lần đầu mỗi ngôn ngữ, PaddleOCR tải model (~230 MB tổng) về `%USERPROFILE%\.paddlex\official_models`.
 Ảnh mẫu sinh lại bằng `scripts\generate_ocr_samples.py`.
 
+## API OCR (Phase 4.3)
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/ocr?lang=ja" -H "X-MangaLens-Client: extension" -H "Content-Type: image/png" --data-binary "@..\test-pages\ocr-samples\ja_vertical.png"
+```
+
+Hoặc mở `/docs` → **POST /ocr** → *Try it out* (điền `extension` vào ô X-MangaLens-Client, chọn file ảnh).
+Body = bytes ảnh PNG/JPEG/WebP (≤ 10 MB, cạnh ≤ 4096 px). Request đầu tiên sau khi bật server chậm ~3 s (nạp model).
+
 ## Test
 
 ```powershell
@@ -59,9 +68,10 @@ backend/
 │  ├─ config.py        # MANGALENS_HOST / MANGALENS_PORT
 │  ├─ security.py      # header bắt buộc, danh sách Host hợp lệ
 │  ├─ api/health.py    # GET /health
-│  └─ ocr/             # types.py (OcrLine, OcrResult), paddle_engine.py (PaddleOCR)
+│  ├─ api/ocr.py       # POST /ocr
+│  └─ ocr/             # types.py, base.py (OcrEngine), decode.py, paddle_engine.py (PaddleOCR)
 ├─ scripts/           # generate_ocr_samples.py, ocr_try.py
-├─ tests/             # test_api.py (TestClient), test_ocr_engine.py (OCR thật, bỏ qua nếu chưa có model)
+├─ tests/             # test_api.py, test_ocr_api.py (engine giả + 1 test thật), test_ocr_engine.py
 ├─ requirements.txt    # fastapi, uvicorn, paddlepaddle, paddleocr, truststore
 ├─ requirements-dev.txt# + pytest, httpx2 (test)
 └─ pyproject.toml      # cấu hình pytest

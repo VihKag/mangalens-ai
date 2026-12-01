@@ -11,8 +11,17 @@ BASE_URL = "http://127.0.0.1:8000"
 EXTENSION_HEADERS = {CLIENT_HEADER: CLIENT_HEADER_VALUE}
 
 
+class NoOcrEngine:
+    """Test API chung không cần OCR thật → engine rỗng, không nạp Paddle."""
+
+    name = "none"
+
+    def recognize(self, image, lang):  # type: ignore[no-untyped-def]
+        raise AssertionError("không được gọi OCR trong test này")
+
+
 def make_client() -> TestClient:
-    app: FastAPI = create_app()
+    app: FastAPI = create_app(ocr_engine=NoOcrEngine())
 
     # Endpoint giả, để kiểm tra lớp bảo vệ trước khi có /ocr thật (Phase 4.3).
     @app.post("/_test/protected")

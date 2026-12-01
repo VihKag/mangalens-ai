@@ -36,10 +36,18 @@ PADDLE_LANG: dict[Lang, str] = {"ja": "japan", "ko": "korean", "zh": "ch"}
 
 
 class PaddleOcrEngine:
+    """Cài đặt OcrEngine (app/ocr/base.py) bằng PaddleOCR."""
+
+    name = "paddleocr"
+
     def __init__(self) -> None:
         self._pipelines: dict[Lang, Any] = {}
-        # FastAPI có thể gọi từ nhiều thread cùng lúc → khoá khi tạo pipeline.
+        # FastAPI chạy endpoint `def` thường trong NHIỀU thread cùng lúc.
+        # _lock: tạo pipeline đúng 1 lần.  _predict_lock: chỉ 1 ảnh được đọc mỗi lúc —
+        # pipeline Paddle không đảm bảo an toàn đa luồng, và OCR đã dùng hết CPU rồi
+        # nên chạy song song cũng không nhanh hơn.
         self._lock = threading.Lock()
+        self._predict_lock = threading.Lock()
 
     def _pipeline(self, lang: Lang) -> Any:
         with self._lock:
@@ -68,9 +76,10 @@ class PaddleOcrEngine:
         pipeline = self._pipeline(lang)
         source = str(image) if isinstance(image, Path) else image
 
-        started = time.perf_counter()
-        results = pipeline.predict(source)
-        elapsed_ms = (time.perf_counter() - started) * 1000
+        with self._predict_lock:
+            started = time.perf_counter()
+            results = pipeline.predict(source)
+            elapsed_ms = (time.perf_counter() - started) * 1000
 
         lines: list[OcrLine] = []
         for result in results:  # 1 ảnh vào → 1 phần tử

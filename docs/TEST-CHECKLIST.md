@@ -215,6 +215,15 @@ Thư mục `backend`:
 - [ ] S4. `.venv\Scripts\python -m pytest` → `10 passed`.
 - [ ] S5. Mở `http://127.0.0.1:<cổng>/health` → `"ocr":"installed"`.
 
+### T. POST /ocr (4.3)
+Backend đang chạy (`.venv\Scripts\python -m app --port 8010`), PowerShell ở thư mục `test-pages\ocr-samples`:
+- [ ] T1. `curl.exe -X POST "http://127.0.0.1:8010/ocr?lang=ja" -H "X-MangaLens-Client: extension" -H "Content-Type: image/png" --data-binary "@ja_vertical.png"` → JSON có `"lines"` = おはよう！, 元気？ và `"elapsedMs"`.
+- [ ] T2. Bỏ `-H "X-MangaLens-Client: extension"` → `403`.
+- [ ] T3. `?lang=fr` → `422`; `--data-binary "@samples.json"` → `400 Không đọc được ảnh`.
+- [ ] T4. Mở `http://127.0.0.1:8010/docs` → mục **POST /ocr** → Try it out → lang `ko`, X-MangaLens-Client `extension`, chọn file `ko_bubble.png` → Execute → 200, chữ Hàn đúng.
+- [ ] T5. Tắt rồi bật lại backend → request đầu tiên mất ~3 s, các lần sau < 1.5 s.
+- [ ] T6. `.venv\Scripts\python -m pytest` → `19 passed`.
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|
