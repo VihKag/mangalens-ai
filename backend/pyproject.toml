@@ -3,3 +3,5 @@
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+# Paddle cảnh báo thiếu ccache (công cụ biên dịch) — vô hại, không dùng tới.
+filterwarnings = ["ignore:No ccache found:UserWarning"]

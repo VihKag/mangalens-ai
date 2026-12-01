@@ -24,6 +24,16 @@ py -3.12 -m venv .venv
 - Kiểm tra: mở http://127.0.0.1:8000/health → `{"status":"ok","service":"mangalens-backend",…}`
 - Tài liệu API tự sinh: http://127.0.0.1:8000/docs
 
+## Thử OCR (Phase 4.2)
+
+```powershell
+.venv\Scripts\python scripts\ocr_try.py --samples                          # 5 ảnh mẫu + chấm điểm
+.venv\Scripts\python scripts\ocr_try.py D:\path\mangalens-V1.png --lang ja  # ảnh tải từ panel
+```
+
+Lần đầu mỗi ngôn ngữ, PaddleOCR tải model (~230 MB tổng) về `%USERPROFILE%\.paddlex\official_models`.
+Ảnh mẫu sinh lại bằng `scripts\generate_ocr_samples.py`.
+
 ## Test
 
 ```powershell
@@ -48,9 +58,11 @@ backend/
 │  ├─ main.py          # create_app(): middleware + routers
 │  ├─ config.py        # MANGALENS_HOST / MANGALENS_PORT
 │  ├─ security.py      # header bắt buộc, danh sách Host hợp lệ
-│  └─ api/health.py    # GET /health
-├─ tests/test_api.py   # pytest + TestClient (không cần mở cổng)
-├─ requirements.txt    # fastapi, uvicorn (chạy)
+│  ├─ api/health.py    # GET /health
+│  └─ ocr/             # types.py (OcrLine, OcrResult), paddle_engine.py (PaddleOCR)
+├─ scripts/           # generate_ocr_samples.py, ocr_try.py
+├─ tests/             # test_api.py (TestClient), test_ocr_engine.py (OCR thật, bỏ qua nếu chưa có model)
+├─ requirements.txt    # fastapi, uvicorn, paddlepaddle, paddleocr, truststore
 ├─ requirements-dev.txt# + pytest, httpx2 (test)
 └─ pyproject.toml      # cấu hình pytest
 ```

@@ -28,7 +28,7 @@ def test_health_ok_without_header() -> None:
     body = response.json()
     assert body["status"] == "ok"
     assert body["service"] == "mangalens-backend"
-    assert body["ocr"] == "not-installed"
+    assert body["ocr"] in ("installed", "not-installed")
 
 
 def test_protected_endpoint_rejects_missing_header() -> None:

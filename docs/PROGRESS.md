@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 4 — OCR (Phase 3 HOÀN TẤT 2026-12-01)
-- **Bước vừa xong:** 4.1 — Backend FastAPI + `/health` + lớp bảo vệ (Claude tự duyệt, đã commit)
-- **Bước tiếp theo:** 4.2 — Cài PaddleOCR + đọc thử ảnh vùng PNG
+- **Bước vừa xong:** 4.2 — PaddleOCR chạy được, 5/5 ảnh mẫu JA/KO/ZH đúng 100% (Claude tự duyệt, đã commit)
+- **Bước tiếp theo:** 4.3 — `POST /ocr` (nhận PNG, trả dòng chữ + khung + độ tin cậy)
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
 
@@ -42,6 +42,8 @@ Quyết định phát sinh trong Phase 1–3:
 | D20 | "Chụp tất cả" gom các vùng cùng nằm TRỌN trên màn hình vào MỘT lần `captureVisibleTab`, cách nhau ≥ 550 ms | Chrome giới hạn 2 lần chụp/giây; ít lần chụp = nhanh hơn, ít chớp UI hơn |
 | D22 | Backend local: nghe `127.0.0.1`; mọi endpoint trừ /health, /docs bắt buộc header `X-MangaLens-Client: extension`; KHÔNG bật CORS; `TrustedHostMiddleware` chỉ nhận Host 127.0.0.1/localhost | Trang web lạ không gọi được API (preflight bị 403) nên không "đốt" quota LLM; chặn DNS rebinding. Kiểm chứng: fetch từ trang 127.0.0.1:5500 → `Failed to fetch`, log server `OPTIONS /ocr 403` |
 | D23 | `/health` trả `service: "mangalens-backend"`; extension kiểm tra field này chứ không chỉ HTTP 200 | Cổng 8000 trên máy user đang bị một chương trình python khác chiếm → tránh báo "Đã kết nối" nhầm |
+| D24 | OCR = PaddleOCR 3.7 (`paddlepaddle` 3.3.1 CPU) với `enable_mkldnn=False`; pipeline tạo lười + giữ lại theo ngôn ngữ; `truststore.inject_into_ssl()` trước khi import để tải model qua Avast | oneDNN trong Paddle 3.3.1 lỗi `ConvertPirAttribute2RuntimeAttribute` với PP-OCRv6 trên máy này; Avast giả chứng chỉ HTTPS |
+| D25 | KHÔNG phóng to ảnh vùng trước OCR (mặc định) | Thử ×2 trên ảnh mẫu: độ chính xác vẫn 100% nhưng chậm 2–3 lần (KO 1.26 s → 3.57 s). Xem lại ở 4.6 với ảnh truyện thật |
 | D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
 ## Phiên bản (lock thực tế)
@@ -61,6 +63,9 @@ Quyết định phát sinh trong Phase 1–3:
 | Python (máy) | 3.14 mặc định + **3.12.10** (`py -3.12`) | Backend dùng venv 3.12 (`backend/.venv`) |
 | fastapi / uvicorn | 0.165.0 / 0.54.0 | backend, thêm ở 4.1 (starlette 1.10, pydantic 2.14) |
 | pytest / httpx2 | 9.2.0 / 2.16.2 | backend dev; Starlette 1.x khuyên dùng `httpx2` cho TestClient |
+| paddlepaddle / paddleocr / paddlex | 3.3.1 / 3.7.0 / 3.7.2 | OCR, CPU; kéo theo numpy 2.3.5, opencv-contrib 4.10, pillow 13 |
+| truststore | 0.10.5 | HTTPS qua kho chứng chỉ Windows (Avast) |
+| Model OCR | ~231 MB | `%USERPROFILE%\.paddlex\official_models`: PP-OCRv6_medium_det/rec (JA, ZH), PP-OCRv5_server_det + korean_PP-OCRv5_mobile_rec (KO) — tải từ HuggingFace lần đầu |
 
 ## Tổng kết Phase 1
 
@@ -103,8 +108,9 @@ mangalens-ai/
 │  ├─ PROGRESS.md                  # file này
 │  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
 ├─ backend/                       # FastAPI (xem backend/README.md)
-│  ├─ app/                         # __main__.py, main.py, config.py, security.py, api/health.py
-│  ├─ tests/test_api.py
+│  ├─ app/                         # __main__.py, main.py, config.py, security.py, api/health.py, ocr/ (types, paddle_engine)
+│  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py
+│  ├─ tests/                       # test_api.py, test_ocr_engine.py
 │  └─ requirements*.txt, pyproject.toml
 ├─ test-pages/
 │  ├─ hostile-css.html             # trang CSS xấu để test cách ly Shadow DOM
@@ -116,6 +122,7 @@ mangalens-ai/
 │  ├─ serve.py                     # server tĩnh có CORS — `python test-pages/serve.py` (cổng 5500)
 │  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH, dải webtoon KO tự vẽ, icon, avatar)
 │  ├─ assets/                      # ảnh SVG test
+│  ├─ ocr-samples/                 # PNG bong bóng JA/KO/ZH + samples.json (đáp án OCR)
 │  └─ fake-backend/health          # file JSON giả lập GET /health
 └─ extension/                      # WXT project (srcDir = src)
    ├─ src/
@@ -182,6 +189,8 @@ mangalens-ai/
 - `naturalWidth` là kích thước ĐÃ CHIA theo mật độ srcset (ảnh `2x` 1600px → naturalWidth 800). Phase 7 lấy file gốc phải nhân thêm `bitmap.width / naturalWidth`.
 - Chụp vùng chỉ cuộn CỬA SỔ; vùng bị khung cuộn bên trong che một phần → chỉ chụp phần nhìn thấy (`partial`, có cảnh báo). Vùng cao hơn màn hình → chỉ chụp phần trên.
 - Ảnh chụp lưu trong bộ nhớ content script (data URL) → mất khi F5; nhiều vùng lớn sẽ tốn RAM (xem lại ở Phase 5 khi có cache IndexedDB).
+- OCR mỗi ảnh ~0.3–1.3 s trên CPU (đã tắt oneDNN). Lần đọc ĐẦU của mỗi ngôn ngữ chậm thêm vài giây (nạp model). Model mỗi ngôn ngữ chiếm RAM khi đã nạp.
+- Ảnh mẫu là chữ in sạch; chưa thử ảnh truyện thật (nền chấm/screentone, font cách điệu, chữ vẽ tay) → bước 4.6.
 - **Cổng 8000 trên máy user đang bị một tiến trình `python.exe` khác chiếm** (nghe 0.0.0.0, /health trả 404). Chạy backend bằng `--port 8010` và đổi URL backend trong ⚙ Cài đặt, hoặc tắt chương trình kia.
 - Pinch-zoom bằng touchpad (visual viewport) chưa được tính vào device px; browser zoom (Ctrl +/−) đã đúng vì nằm trong devicePixelRatio.
 - Console Windows trên máy này dùng bảng mã cp950: script Python in tiếng Việt có dấu ra console sẽ crash → chỉ in ASCII (hoặc đặt `PYTHONIOENCODING=utf-8`).
@@ -246,7 +255,7 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 | Bước | Nội dung |
 |---|---|
 | 4.1 ✅ | `backend/`: venv Python 3.12 (máy đã có sẵn 3.12.10), FastAPI app factory `create_app()`, `GET /health` → `{status, service, version, ocr}`, `python -m app [--port]`; `app/security.py` (header bắt buộc + TrustedHost, không CORS — D22); 8 test pytest; extension: `background/backendClient.ts` (`backendFetch` gắn header), `healthCheck` kiểm `service` (D23) + 4 test Vitest (38 tổng), popup hiện version backend; fake-backend/health thêm `service`. Kiểm chứng server thật cổng 8010: /health 200, thiếu header 403, Host evil.com 400, /docs 200, trang lạ fetch bị chặn |
-| 4.2 | Cài PaddleOCR + tải model (cần Internet; máy có Avast chặn TLS → `truststore`); script CLI đọc thử ảnh vùng PNG tải từ panel (JA/KO/ZH tự vẽ) |
+| 4.2 ✅ | `app/ocr/` (`types.py`: `OcrLine{text, score, box}`, `OcrResult`; `paddle_engine.py`: `PaddleOcrEngine.recognize(image, lang)` với lang ja/ko/zh → japan/korean/ch); `scripts/generate_ocr_samples.py` (5 bong bóng Pillow: JA ngang/dọc/nhỏ 14 px, KO, ZH + `samples.json` đáp án) → `test-pages/ocr-samples/`; `scripts/ocr_try.py` (1 ảnh hoặc `--samples`, `--upscale`, chấm % ký tự bằng Levenshtein + chuẩn hoá NFKC, 〜≡～); `/health` báo `ocr: installed`; `tests/test_ocr_engine.py` (bỏ qua nếu chưa có model). **Kết quả: 5/5 ảnh 100%, kể cả chữ dọc JA đúng thứ tự cột phải→trái; ~0.85 s/ảnh JA/ZH, ~1.3 s KO, 0.28 s ảnh nhỏ (CPU)** |
 | 4.3 | `POST /ocr` (multipart PNG + gợi ý ngôn ngữ) → `{blocks: [{text, bbox, confidence}], lang, timingMs}`; abstraction `OcrProvider` để thêm manga-ocr sau |
 | 4.4 | Message `bg:ocrRegion` (background gọi backend — quyết định D5), timeout, lỗi "backend chưa chạy" rõ ràng |
 | 4.5 | Panel: nút "🔤 Đọc chữ" theo vùng / tất cả, hiện text + độ tin cậy, sửa tay được |

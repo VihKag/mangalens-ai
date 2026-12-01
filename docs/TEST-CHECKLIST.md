@@ -207,6 +207,14 @@ Panel đang mở, focus ở trang (click vào chỗ trống trên trang trước
 - [ ] R6. Tắt backend (Ctrl+C) → popup ↻ → "Không kết nối được (backend chưa chạy?)".
 - [ ] R7. (Tuỳ chọn) PowerShell: `curl.exe -X POST http://127.0.0.1:<cổng>/ocr` → **403** (thiếu header).
 
+### S. PaddleOCR (4.2)
+Thư mục `backend`:
+- [ ] S1. `.venv\Scripts\python -m pip install -r requirements-dev.txt` (lần đầu ~1–2 phút, ~300 MB).
+- [ ] S2. `.venv\Scripts\python scripts\ocr_try.py --samples` → lần đầu tải model (~230 MB), cuối cùng bảng "Do chinh xac": 5 dòng **100.0%**.
+- [ ] S3. Tải 1 ảnh vùng từ panel (Tải PNG) của trang truyện thật → `.venv\Scripts\python scripts\ocr_try.py <đường dẫn PNG> --lang ja|ko|zh` → xem chữ đọc được có đúng không, ghi lại vào Ghi chú.
+- [ ] S4. `.venv\Scripts\python -m pytest` → `10 passed`.
+- [ ] S5. Mở `http://127.0.0.1:<cổng>/health` → `"ocr":"installed"`.
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|

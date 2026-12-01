@@ -1,2 +1,7 @@
 fastapi==0.165.0
 uvicorn==0.54.0
+# OCR (Phase 4.2) — bản CPU, ~300 MB khi cài lần đầu
+paddlepaddle==3.3.1
+paddleocr==3.7.0
+# Dùng kho chứng chỉ của Windows cho HTTPS (máy có Avast chặn/giả chứng chỉ TLS)
+truststore==0.10.5

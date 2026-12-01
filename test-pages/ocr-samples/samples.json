@@ -1,0 +1,46 @@
+[
+  {
+    "file": "ja_horizontal.png",
+    "lang": "ja",
+    "vertical": false,
+    "expected": [
+      "待って〜",
+      "おはよう！"
+    ]
+  },
+  {
+    "file": "ja_vertical.png",
+    "lang": "ja",
+    "vertical": true,
+    "expected": [
+      "おはよう！",
+      "元気？"
+    ]
+  },
+  {
+    "file": "ko_bubble.png",
+    "lang": "ko",
+    "vertical": false,
+    "expected": [
+      "안녕하세요!",
+      "오랜만이에요."
+    ]
+  },
+  {
+    "file": "zh_bubble.png",
+    "lang": "zh",
+    "vertical": false,
+    "expected": [
+      "你好！",
+      "好久不见。"
+    ]
+  },
+  {
+    "file": "ja_small.png",
+    "lang": "ja",
+    "vertical": false,
+    "expected": [
+      "遅刻するぞ！"
+    ]
+  }
+]
