@@ -1,14 +1,9 @@
-import { useState } from 'react';
-
+import { useCaptureJob } from '@/stores/captureJob';
 import { enterRegionMode } from '@/stores/interactionMode';
 import { useRegions, type Region } from '@/stores/regions';
 
-import { captureRegionsOnPage, scrollRegionIntoView } from '../regionCapture';
-
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'working'; done: number; total: number }
-  | { kind: 'done'; ok: number; failed: number; screenshots: number };
+import { captureAllRegions, runCapture } from '../captureActions';
+import { scrollRegionIntoView } from '../regionCapture';
 
 /**
  * Danh sách mọi vùng (Phase 3.5): ảnh thu nhỏ, kích thước, chụp / chụp lại / xoá,
@@ -19,25 +14,11 @@ export function RegionList() {
   const regions = useRegions((state) => state.regions);
   const captures = useRegions((state) => state.captures);
   const activeRegionId = useRegions((state) => state.activeRegionId);
-  const [status, setStatus] = useState<Status>({ kind: 'idle' });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const status = useCaptureJob((state) => state.status);
+  const errors = useCaptureJob((state) => state.errors);
 
   if (regions.length === 0) return null;
   const isWorking = status.kind === 'working';
-
-  async function captureList(list: readonly Region[]) {
-    setStatus({ kind: 'working', done: 0, total: list.length });
-    const report = await captureRegionsOnPage(list, (done, total) => setStatus({ kind: 'working', done, total }));
-    const store = useRegions.getState();
-    for (const [id, result] of report.captures) store.setCapture(id, result);
-    setErrors((previous) => {
-      const next = { ...previous };
-      for (const region of list) delete next[region.id];
-      for (const [id, message] of report.errors) next[id] = message;
-      return next;
-    });
-    setStatus({ kind: 'done', ok: report.captures.size, failed: report.errors.size, screenshots: report.screenshots });
-  }
 
   function focusRegion(region: Region) {
     if (!useRegions.getState().isDrawing) enterRegionMode();
@@ -51,7 +32,7 @@ export function RegionList() {
         <span className="text-xs font-medium text-slate-700">Vùng ({regions.length})</span>
         <button
           type="button"
-          onClick={() => void captureList(regions)}
+          onClick={() => void captureAllRegions()}
           disabled={isWorking}
           className="rounded-md bg-slate-800 px-2 py-1 text-xs font-medium text-white hover:bg-slate-900 disabled:cursor-wait disabled:opacity-60"
         >
@@ -103,7 +84,7 @@ export function RegionList() {
 
               <button
                 type="button"
-                onClick={() => void captureList([region])}
+                onClick={() => void runCapture([region])}
                 disabled={isWorking}
                 aria-label={`Chụp lại V${index + 1}`}
                 title="Chụp vùng này"

@@ -3,8 +3,8 @@
 Extension Chrome dịch chữ trong ảnh manga / manhwa / manhua sang tiếng Việt:
 khoanh vùng trên ảnh → OCR → AI dịch → hiển thị kết quả ngay trên trang.
 
-> Trạng thái: **Phase 2 hoàn tất** — khung extension + phát hiện ảnh truyện trên trang (tự cập nhật,
-> theo dõi ảnh đang hiển thị, chọn ảnh bằng chuột, số liệu trên popup). Chưa có khoanh vùng / OCR / dịch.
+> Trạng thái: **Phase 3 hoàn tất** — phát hiện ảnh truyện, khoanh vùng chữ bằng chuột/phím, chụp + cắt
+> từng vùng thành PNG (captureVisibleTab). Chưa có OCR / dịch (Phase 4–5).
 > Chi tiết: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Kiến trúc

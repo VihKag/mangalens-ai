@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+
 import { enterRegionMode } from '@/stores/interactionMode';
 import { useRegions } from '@/stores/regions';
 
@@ -49,6 +51,32 @@ export function RegionControls() {
           </button>
         )}
       </div>
+
+      {/* <details>: khối thu gọn có sẵn của HTML, không cần state React. */}
+      <details className="text-[11px] text-slate-500">
+        <summary className="cursor-pointer select-none font-medium text-slate-600">⌨ Phím tắt</summary>
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+          {SHORTCUT_HINTS.map(([keys, label]) => (
+            <Fragment key={keys}>
+              <dt>
+                <kbd className="rounded border border-slate-300 bg-slate-50 px-1 font-mono text-[10px] text-slate-700">
+                  {keys}
+                </kbd>
+              </dt>
+              <dd>{label}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      </details>
     </div>
   );
 }
+
+const SHORTCUT_HINTS: readonly (readonly [string, string])[] = [
+  ['Alt+Shift+L', 'Mở panel trên trang'],
+  ['Alt+Shift+R', 'Bật / tắt khoanh vùng'],
+  ['Alt+Shift+C', 'Chụp tất cả vùng'],
+  ['Delete', 'Xoá vùng đang chỉnh'],
+  ['← ↑ → ↓', 'Dịch vùng 1 px (Shift: 10 px)'],
+  ['Esc', 'Đóng ảnh lớn / huỷ vùng đang kéo / thoát'],
+];

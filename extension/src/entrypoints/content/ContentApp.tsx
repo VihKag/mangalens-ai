@@ -16,6 +16,7 @@ import { ScanSummary } from './components/ScanSummary';
 import { SelectionControls } from './components/SelectionControls';
 import { isOwnUi } from './constants';
 import { useImageScan } from './useImageScan';
+import { useRegionShortcuts } from './useRegionShortcuts';
 
 interface ContentAppProps {
   /** Gỡ UI khỏi trang (do index.tsx truyền vào). */
@@ -31,6 +32,7 @@ export function ContentApp({ onClose }: ContentAppProps) {
   // Content script cũng đọc được chrome.storage → dùng lại đúng hook của popup.
   const style = useStorageItem(translationStyleItem, isTranslationStyle);
   const scan = useImageScan();
+  useRegionShortcuts();
   const isPicking = useImageSelection((state) => state.isPicking);
   const isDrawing = useRegions((state) => state.isDrawing);
 

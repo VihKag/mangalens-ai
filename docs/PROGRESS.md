@@ -5,10 +5,10 @@
 
 ## Trạng thái hiện tại
 
-- **Phase:** 3 — Region Selection (Phase 2 HOÀN TẤT 2026-12-01, user test OK)
-- **Bước vừa xong:** 3.5 — Danh sách vùng, chụp tất cả (gom theo màn hình), xem ảnh lớn (user test OK, đã commit)
-- **Bước tiếp theo:** 3.6 — Phím tắt, test zoom/DPR, tổng kết Phase 3
-- **Git:** branch `main`. Phase 1 = 1 commit (6356766); Phase 2: mỗi bước một commit (Conventional Commits) — 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6
+- **Phase:** 3 — Region Selection → **HOÀN TẤT** (2026-12-01). Bước 3.6 do Claude tự duyệt theo yêu cầu của user ("duyệt nếu test đúng")
+- **Bước tiếp theo:** Phase 4.1 — Backend Python: venv 3.12 + FastAPI `/health` (chờ user xác nhận bắt đầu Phase 4)
+- **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, (3.6)
+- **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
 
@@ -21,7 +21,7 @@
 | D5 | Mọi network call đi qua background service worker; API key chỉ nằm trong `.env` của backend |
 | D6 | Không PostgreSQL / tài khoản trong MVP; dùng `chrome.storage` + IndexedDB |
 
-Quyết định phát sinh trong Phase 1–2:
+Quyết định phát sinh trong Phase 1–3:
 
 | ID | Quyết định | Lý do |
 |---|---|---|
@@ -35,10 +35,11 @@ Quyết định phát sinh trong Phase 1–2:
 | D14 | Phân loại `pixelAccess` (readable/tainted) theo đúng luật CORS của trình duyệt, KHÔNG thử canvas khi quét | Luật là tất định (cùng origin, hoặc có crossorigin + đã tải ⇒ đọc được); thử canvas cho 300 ảnh tốn thời gian. Đã đối chiếu 4/4 với `getImageData` thật |
 | D15 | Server trang test = `test-pages/serve.py` (http.server + `Access-Control-Allow-Origin: *`) | Cần để test ảnh cross-origin có CORS (case 9) |
 | D16 | Unit test bằng **Vitest 4.1.12** + `WxtVitest()` cho hàm thuần (geometry, coordinates); `npm run check` = compile + test + build | Phép tính toạ độ dễ sai, khó soát bằng mắt; Vitest 4 là bản WXT dùng để tự test |
+| D17 | Device px làm tròn RA NGOÀI (floor trái/trên, ceil phải/dưới); natural px tính qua khung ảnh thực (object-fit/position, border, padding) | Không cắt mất nửa pixel chữ ở mép; vùng rơi vào viền trống của contain bị bỏ |
 | D18 | Tỉ lệ cắt ảnh chụp = `chiều rộng ảnh chụp ÷ window.innerWidth` (đo từ ảnh thật), không dùng thẳng devicePixelRatio | Chrome làm tròn kích thước ảnh chụp khi dpr lẻ (1.1, 1.25…) |
 | D19 | Giấu UI khi chụp bằng React (`isCapturing` → class `invisible` trên gốc của ContentApp), KHÔNG bằng style trên host | `:host { all: initial !important }` của WXT thắng mọi style (kể cả inline !important) đặt từ bên ngoài shadow root |
 | D20 | "Chụp tất cả" gom các vùng cùng nằm TRỌN trên màn hình vào MỘT lần `captureVisibleTab`, cách nhau ≥ 550 ms | Chrome giới hạn 2 lần chụp/giây; ít lần chụp = nhanh hơn, ít chớp UI hơn |
-| D17 | Device px làm tròn RA NGOÀI (floor trái/trên, ceil phải/dưới); natural px tính qua khung ảnh thực (object-fit/position, border, padding) | Không cắt mất nửa pixel chữ ở mép; vùng rơi vào viền trống của contain bị bỏ |
+| D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
 ## Phiên bản (lock thực tế)
 
@@ -120,6 +121,8 @@ mangalens-ai/
    │  │  │  ├─ constants.ts        # CONTENT_UI_TAG, isOwnUi
    │  │  │  ├─ pageImageStats.ts   # trả lời content:getImageStats
    │  │  │  ├─ regionCapture.ts    # gom vùng theo màn hình, cuộn, giấu UI, gửi bg:captureRegions
+   │  │  │  ├─ captureActions.ts   # runCapture / captureAllRegions (nút + phím tắt dùng chung)
+   │  │  │  ├─ useRegionShortcuts.ts # phím tắt trong trang
    │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates, RegionList, CaptureLightbox
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts, usePageImageStats.ts
@@ -130,8 +133,8 @@ mangalens-ai/
    │  ├─ background/               # activateTab.ts, healthCheck.ts, captureRegion.ts
    │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts, pixelAccess.ts
    │  ├─ features/image-selection/ # pickMode.ts, hitTest.ts, visibleRect.ts
-   │  ├─ features/region-selection/ # regionMode.ts, geometry.ts, coordinates.ts, crop.ts (+ *.test.ts)
-   │  ├─ stores/                   # Zustand: imageSelection.ts, imageScan.ts, regions.ts; interactionMode.ts (chuyển chế độ)
+   │  ├─ features/region-selection/ # regionMode.ts, geometry.ts, coordinates.ts, crop.ts, shortcuts.ts (+ *.test.ts)
+   │  ├─ stores/                   # Zustand: imageSelection.ts, imageScan.ts, regions.ts, captureJob.ts; interactionMode.ts (chuyển chế độ)
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
    │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
@@ -208,7 +211,36 @@ watchImages (MutationObserver + load/error + resize, debounce 200 / maxWait 1000
 | 3.3 ✅ | `features/region-selection/coordinates.ts`: `relativeToCss`, `cssToDevice` (× scale, làm tròn ra ngoài, kẹp theo kích thước ảnh chụp), `getRenderedImageBox` (fill/contain/cover/none/scale-down + object-position % / px + border + padding), `cssToNatural`, `readImageLayout`, `mapRegion`; panel hiện bảng toạ độ CSS / Device (×dpr) / Ảnh gốc của vùng đang chỉnh; Vitest (`vitest.config.ts`, 20 test cho geometry + coordinates); trang `images-coords.html` (5 case object-fit/padding). Kiểm chứng trong preview: contain → 0,0 800×1200; cover → 20,326 780×574 khớp tính tay |
 | 3.4 ✅ | `background/captureRegion.ts`: `captureVisibleTab(sender.tab.windowId, png)` (thử lại 1 lần khi vượt 2 lần/giây; lỗi quyền → hướng dẫn Alt+Shift+L) → `createImageBitmap` → `planCrop` (`features/region-selection/crop.ts`, tỉ lệ đo từ ảnh chụp) → `OffscreenCanvas.drawImage` → PNG → `lib/dataUrl.ts` (base64 theo khúc 32 KB); content `regionCapture.ts`: cuộn cửa sổ cho vùng lọt màn hình, cắt theo phần ảnh nhìn thấy (`partial` nếu bị che), giấu UI 2 frame rồi chụp; store `captures` (vùng đổi → xoá ảnh cũ) + `isCapturing`; panel: nút "📸 Chụp vùng Vn", ảnh xem trước + kích thước + Tải PNG. Kiểm chứng bằng ảnh chụp giả mã hoá toạ độ ×2: cắt đúng (200,296) 400×320, UI ẩn lúc chụp |
 | 3.5 ✅ | Message đổi thành `bg:captureRegions` (rects[] → crops[], `cropToPng` dùng chung); `regionCapture.captureRegionsOnPage`: lặp "cuộn tới vùng đầu còn lại → gom mọi vùng thấy trọn → chụp 1 lần", báo tiến độ, lỗi theo từng vùng, đếm số lần chụp; store: `removeRegion`, `previewRegionId`; panel: `RegionList` (ảnh thu nhỏ, kích thước, ⚠ một phần, 📸 chụp lại, ✕ xoá, click → tới vùng + chọn) thay cho xem trước đơn; `CaptureLightbox` (ảnh lớn, Tải PNG, Esc đóng mà không thoát chế độ); panel có thanh cuộn khi cao hơn màn hình. Kiểm chứng: 3 vùng (2 cùng màn hình + 1 phải cuộn) → **2 lần chụp**, pixel V3 đúng (75, 671) |
-| 3.6 | Nhiều vùng, xoá từng vùng / xoá hết, phím tắt; test ở zoom 100/125/150% và DPR khác nhau |
+| 3.6 ✅ | Phím tắt: `features/region-selection/shortcuts.ts` (hàm thuần `matchShortcut`, 7 test) + `useRegionShortcuts` (Alt+Shift+R bật/tắt khoanh vùng, Alt+Shift+C chụp tất cả, Delete/Backspace xoá vùng đang chỉnh, mũi tên dịch 1 px / Shift 10 px qua `moveRegion`); trạng thái chụp chuyển sang store `stores/captureJob.ts` + `content/captureActions.ts` (nút và phím tắt dùng chung); bảng "⌨ Phím tắt" thu gọn trong panel. Zoom/DPR: được bảo đảm bằng unit test (`cssToDevice`, `planCrop` ×1.25/×2/làm tròn) + đo tỉ lệ từ ảnh chụp (D18); kiểm thử zoom thật để user làm (mục N5, O5, Q). Kiểm chứng phím bấm thật trong preview: R bật, → ×5 = +5 px, Shift+↓ = +10 px (trang không cuộn), C = 1 lần chụp, Delete xoá, R tắt → ↓ cuộn trang bình thường |
+
+### Tổng kết Phase 3
+
+**Kết quả:** khoanh vùng chữ trên ảnh truyện bằng chuột (vẽ, kéo, 8 điểm nắm, mũi tên), vùng bám ảnh khi cuộn/zoom, biết toạ độ ở 3 hệ (CSS / device / ảnh gốc, có object-fit), chụp + cắt vùng bằng `captureVisibleTab` (gom nhiều vùng một lần chụp, UI tự ẩn), danh sách vùng có ảnh thu nhỏ / ảnh lớn / tải PNG, phím tắt. **Đầu ra của Phase 3 = PNG từng vùng** trong `stores/regions.captures` — chính là đầu vào OCR của Phase 4.
+
+**Luồng một vùng:**
+```
+kéo chuột (regionMode) ─► Region {imageId, x,y,w,h tương đối 0–1}  (stores/regions)
+   │  sửa: useRegionDrag (Pointer Capture) + geometry.ts · phím: useRegionShortcuts
+   ▼
+Chụp (captureActions → regionCapture): cuộn tới vùng → gom vùng cùng màn hình → isCapturing (ẩn UI)
+   ▼
+bg:captureRegions ─► captureVisibleTab ─► planCrop (tỉ lệ đo từ ảnh) ─► OffscreenCanvas ─► PNG data URL
+   ▼
+stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
+```
+
+**Kiểm thử:** 34 unit test (geometry, coordinates, crop, dataUrl, shortcuts); preview dùng ảnh chụp giả mã hoá toạ độ để chứng minh cắt đúng từng pixel.
+
+## Kế hoạch Phase 4 — OCR (dự kiến, chờ user xác nhận)
+
+| Bước | Nội dung |
+|---|---|
+| 4.1 | `backend/`: Python 3.12 (venv riêng, máy đang có 3.14 — quá mới cho PaddlePaddle), FastAPI + uvicorn, `GET /health` thay cho backend giả; CORS chỉ cho extension; chạy bằng `127.0.0.1:8000` |
+| 4.2 | Cài PaddleOCR + tải model (cần Internet; máy có Avast chặn TLS → `truststore`); script CLI đọc thử ảnh vùng PNG tải từ panel (JA/KO/ZH tự vẽ) |
+| 4.3 | `POST /ocr` (multipart PNG + gợi ý ngôn ngữ) → `{blocks: [{text, bbox, confidence}], lang, timingMs}`; abstraction `OcrProvider` để thêm manga-ocr sau |
+| 4.4 | Message `bg:ocrRegion` (background gọi backend — quyết định D5), timeout, lỗi "backend chưa chạy" rõ ràng |
+| 4.5 | Panel: nút "🔤 Đọc chữ" theo vùng / tất cả, hiện text + độ tin cậy, sửa tay được |
+| 4.6 | Test chữ ngang/dọc JA, KO, ZH trên trang test + vài trang truyện thật; ghi số liệu độ chính xác và thời gian |
 
 ## Tiếp tục trong cuộc hội thoại mới
 

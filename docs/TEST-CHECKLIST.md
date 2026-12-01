@@ -181,6 +181,17 @@ Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L.
 - [ ] P7. Di chuyển một vùng đã chụp → dòng đó về "Bấm 📸 để chụp" (ảnh cũ bị bỏ).
 - [ ] P8. Khoanh nhiều vùng (8–10) → panel có thanh cuộn, không tràn khỏi màn hình.
 
+### Q. Phím tắt & zoom (3.6)
+Panel đang mở, focus ở trang (click vào chỗ trống trên trang trước).
+- [ ] Q1. **Alt+Shift+R** → bật chế độ khoanh vùng; nhấn lần nữa → tắt.
+- [ ] Q2. Vẽ một vùng → **→ → →** dịch phải từng 1 px; **Shift+↓** dịch xuống 10 px; trang KHÔNG cuộn theo.
+- [ ] Q3. **Delete** (hoặc Backspace) → xoá vùng đang chỉnh.
+- [ ] Q4. Khoanh 2–3 vùng → **Alt+Shift+C** → chụp tất cả (giống nút 📸 Chụp tất cả).
+- [ ] Q5. Tắt chế độ khoanh vùng → mũi tên / Delete hoạt động như bình thường của trang (cuộn trang…).
+- [ ] Q6. Bộ gõ tiếng Việt (Unikey/EVKey) đang BẬT → Alt+Shift+R / Alt+Shift+C vẫn hoạt động.
+- [ ] Q7. Panel → mở "⌨ Phím tắt" → bảng 6 phím tắt.
+- [ ] Q8. Zoom **125%** và **150%** (Ctrl +): khoanh một bong bóng thoại → 📸 → ảnh xem lớn đúng nội dung, không lệch, không mất mép chữ. Ctrl 0 để về 100%.
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|

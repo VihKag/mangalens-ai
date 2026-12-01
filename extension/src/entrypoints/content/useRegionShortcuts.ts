@@ -1,0 +1,65 @@
+import { useEffect } from 'react';
+
+import { getImageElement } from '@/features/image-detection/imageRegistry';
+import { moveRegion } from '@/features/region-selection/geometry';
+import { matchShortcut, type ShortcutAction } from '@/features/region-selection/shortcuts';
+import { enterRegionMode } from '@/stores/interactionMode';
+import { useRegions } from '@/stores/regions';
+
+import { captureAllRegions } from './captureActions';
+
+/** Đang gõ chữ (ô input, textarea, vùng soạn thảo) → không bắt phím tắt. */
+function isTyping(event: KeyboardEvent): boolean {
+  // composedPath()[0] = phần tử THẬT nhận phím, kể cả khi nằm trong Shadow DOM.
+  const target = event.composedPath()[0];
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+function runAction(action: ShortcutAction): void {
+  const store = useRegions.getState();
+  switch (action.type) {
+    case 'toggle-region-mode':
+      if (store.isDrawing) store.stopDrawing();
+      else enterRegionMode();
+      return;
+    case 'capture-all':
+      void captureAllRegions();
+      return;
+    case 'delete-active':
+      if (store.activeRegionId !== null) store.removeRegion(store.activeRegionId);
+      return;
+    case 'nudge': {
+      const region = store.regions.find((candidate) => candidate.id === store.activeRegionId);
+      const image = region === undefined ? undefined : getImageElement(region.imageId);
+      if (region === undefined || image === undefined) return;
+      const rect = image.getBoundingClientRect();
+      // px → tỉ lệ ảnh, rồi dùng lại moveRegion (đã kẹp trong ảnh).
+      store.updateRegion(region.id, moveRegion(region, action.dx / rect.width, action.dy / rect.height));
+      return;
+    }
+  }
+}
+
+/**
+ * Phím tắt trong trang khi panel đang mở (Phase 3.6):
+ *   Alt+Shift+R  bật/tắt khoanh vùng      Alt+Shift+C  chụp tất cả
+ *   Delete       xoá vùng đang chỉnh       ← ↑ → ↓      dịch vùng 1 px (Shift: 10 px)
+ */
+export function useRegionShortcuts(): void {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat && event.altKey) return; // giữ Alt+Shift+R không bật/tắt liên tục
+      if (isTyping(event)) return;
+      const { isDrawing, activeRegionId } = useRegions.getState();
+      const action = matchShortcut(event, { isDrawing, hasActiveRegion: activeRegionId !== null });
+      if (action === null) return;
+      // Phím đã được MangaLens dùng → chặn trang (vd. mũi tên sẽ không cuộn trang).
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      runAction(action);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, []);
+}
