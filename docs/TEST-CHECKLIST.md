@@ -93,6 +93,20 @@ Mở `http://127.0.0.1:5500/images-dynamic.html`, KHÔNG cuộn, Alt+Shift+L.
 - [ ] H4. Mở `…/webtoon-long.html?count=300` (lazy), Alt+Shift+L ở đầu trang → chỉ vài ảnh được phát hiện, phần lớn "chưa tải xong". Cuộn xuống từ từ → số ảnh tăng dần, số lần quét tăng ≤ ~1 lần/giây khi cuộn liên tục.
 - [ ] H5. Hết trang test: chạy lại G1 và F1 → kết quả không đổi so với trước.
 
+### I. Chọn ảnh (2.4)
+Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L. Thanh đen trên cùng hiện sự kiện mà TRANG nhận được.
+- [ ] I1. Chưa bấm "Chọn ảnh": rê chuột lên ảnh → KHÔNG có viền.
+- [ ] I2. Bấm "Chọn ảnh" → nút thành "Dừng chọn ảnh (Esc)". Rê lên Case A → viền nét đứt tím + nhãn "Click để chọn" (font không chân).
+- [ ] I3. Click Case A → viền liền + số **1**, "Đã chọn: 1 ảnh"; thanh đen vẫn "(chưa có)" (trang không nhận click).
+- [ ] I4. Click Case B → số **2**, URL KHÔNG đổi thành `#next`.
+- [ ] I5. Click Case C (có lớp phủ trong suốt) → số **3**.
+- [ ] I6. Click lại Case A → bỏ chọn; các số còn lại đánh lại 1, 2.
+- [ ] I7. Chọn ảnh trong Case D, cuộn KHUNG xám → viền chạy theo ảnh và không tràn ra ngoài khung.
+- [ ] I8. Cuộn cả trang → viền các ảnh đã chọn bám đúng ảnh.
+- [ ] I9. Nhấn **Esc** → thoát chế độ chọn, viền đã chọn vẫn còn; click Case B → URL thành `#next` (trang hoạt động lại bình thường).
+- [ ] I10. "Bỏ chọn tất cả" → hết viền, "Đã chọn: 0 ảnh". Đóng panel ✕ khi đang chọn → click ảnh hoạt động bình thường.
+- [ ] I11. Trên `images-dynamic.html`: chọn 1 ảnh vừa thêm rồi "− Xoá trang cuối" → ảnh đó tự bị bỏ chọn.
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|

@@ -23,6 +23,14 @@ export function getImageId(img: HTMLImageElement): string {
   return id;
 }
 
+/**
+ * Lấy id nếu ảnh ĐÃ được đăng ký, KHÔNG tạo id mới.
+ * Dùng khi rê chuột: không muốn mọi <img> chuột lướt qua (icon, avatar…) đều bị cấp id.
+ */
+export function peekImageId(img: HTMLImageElement): string | undefined {
+  return idByElement.get(img);
+}
+
 /** Tra element từ id. undefined nếu element đã bị trang xoá và thu hồi bộ nhớ. */
 export function getImageElement(id: string): HTMLImageElement | undefined {
   const element = elementById.get(id)?.deref();

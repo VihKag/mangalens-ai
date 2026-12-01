@@ -8,6 +8,7 @@ import contentUiCss from '@/assets/styles/content-ui.css?inline';
 import { registerHandlers } from '@/messaging/core';
 
 import { ContentApp } from './ContentApp';
+import { CONTENT_UI_TAG } from './constants';
 
 declare global {
   interface Window {
@@ -32,7 +33,7 @@ export default defineContentScript({
     window.__MANGALENS_LOADED__ = true;
 
     const ui = await createShadowRootUi<ReactDOM.Root>(ctx, {
-      name: 'mangalens-ui', // tên custom element, bắt buộc có dấu "-"
+      name: CONTENT_UI_TAG,
       position: 'inline',
       anchor: 'body',
       append: 'last',

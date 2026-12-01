@@ -4,6 +4,7 @@ import { logScanResult } from '@/features/image-detection/scanImages';
 import { createVisibilityTracker } from '@/features/image-detection/trackVisibility';
 import type { ScanInfo, ScanResult } from '@/features/image-detection/types';
 import { watchImages, type ImageWatcher } from '@/features/image-detection/watchImages';
+import { useImageSelection } from '@/stores/imageSelection';
 
 /** Thống kê thời gian quét — để biết scanner có đủ nhanh trên trang nhiều ảnh không. */
 export interface ScanStats {
@@ -31,7 +32,10 @@ export function useImageScan() {
 
     const watcher = watchImages((nextResult, nextInfo) => {
       logScanResult(nextResult, nextInfo);
-      tracker.sync(nextResult.images.map((image) => image.id));
+      const ids = nextResult.images.map((image) => image.id);
+      tracker.sync(ids);
+      // Báo cho store chọn ảnh: chỉ ảnh truyện mới chọn được; ảnh đã biến mất thì bỏ chọn.
+      useImageSelection.getState().setDetected(ids);
 
       totalMs += nextResult.durationMs;
       maxMs = Math.max(maxMs, nextResult.durationMs);

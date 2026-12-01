@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MangaLens test — Chọn ảnh</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 16px;
+        background: #f1f5f9;
+      }
+      .case {
+        margin: 20px 0;
+        padding: 12px;
+        background: #fff;
+        border-radius: 8px;
+      }
+      .case h2 {
+        font-size: 16px;
+        margin: 0 0 6px;
+      }
+      .expect {
+        color: #64748b;
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      img {
+        display: block;
+        width: 360px;
+      }
+      /* Case C: lớp phủ trong suốt chống lưu ảnh — kiểu nhiều web truyện dùng */
+      .protected {
+        position: relative;
+        width: 360px;
+      }
+      .protected::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+      .shield {
+        position: absolute;
+        inset: 0;
+        background: transparent;
+      }
+      /* Case D: khung cuộn riêng bên trong trang */
+      .scroller {
+        height: 420px;
+        overflow: auto;
+        border: 2px solid #94a3b8;
+        width: 400px;
+      }
+      #events {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        padding: 8px 10px;
+        background: #1e293b;
+        color: #e2e8f0;
+        font-size: 13px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="events">Sự kiện của TRANG: <span id="last">(chưa có)</span></div>
+
+    <section class="case">
+      <h2>Case A — Ảnh thường</h2>
+      <p class="expect">Chế độ chọn: hover → viền nét đứt; click → viền liền + số thứ tự.</p>
+      <img id="imgA" src="assets/page-ja.svg" alt="A" />
+    </section>
+
+    <section class="case">
+      <h2>Case B — Ảnh nằm trong link "sang trang sau"</h2>
+      <p class="expect">
+        Chế độ chọn: click KHÔNG chuyển trang (URL không đổi #next). Tắt chế độ chọn: click → URL thành #next.
+      </p>
+      <a href="#next" id="linkB"><img src="assets/page-ko.svg" alt="B" /></a>
+    </section>
+
+    <section class="case">
+      <h2>Case C — Ảnh bị phủ lớp &lt;div&gt; trong suốt (chống lưu ảnh)</h2>
+      <p class="expect">Chế độ chọn: vẫn hover/chọn được ảnh dù chuột thực ra nằm trên lớp phủ.</p>
+      <div class="protected">
+        <img src="assets/page-zh.svg" alt="C" />
+        <div class="shield" id="shieldC"></div>
+      </div>
+    </section>
+
+    <section class="case">
+      <h2>Case D — Ảnh trong khung cuộn riêng</h2>
+      <p class="expect">Chọn ảnh rồi cuộn KHUNG (không phải cả trang) → viền chạy theo ảnh.</p>
+      <div class="scroller" id="scrollerD">
+        <img src="assets/page-ja.svg?d=1" alt="D1" />
+        <img src="assets/page-ko.svg?d=2" alt="D2" />
+      </div>
+    </section>
+
+    <script>
+      // ---- JS của "trang web": ghi lại click mà trang nhận được ----
+      const last = document.getElementById('last');
+      let n = 0;
+      function report(text) {
+        n += 1;
+        last.textContent = `#${n} ${text}`;
+      }
+      document.getElementById('imgA').addEventListener('click', () => report('click vào ảnh A'));
+      document.getElementById('linkB').addEventListener('click', () => report('click vào link B'));
+      document.getElementById('shieldC').addEventListener('click', () => report('click vào lớp phủ C'));
+      window.addEventListener('hashchange', () => report(`URL đổi thành ${location.hash}`));
+    </script>
+  </body>
+</html>

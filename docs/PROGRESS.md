@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 2 — Webpage Image Detection (Phase 1 hoàn tất + commit 6356766)
-- **Bước vừa xong:** 2.3 — Webtoon dài + theo dõi ảnh đang nhìn thấy (user test OK, đã commit)
-- **Bước tiếp theo:** 2.4 — Hover highlight + click chọn ảnh
+- **Bước vừa xong:** 2.4 — Chế độ chọn ảnh: hover tô viền, click chọn (user test OK, đã commit)
+- **Bước tiếp theo:** 2.5 — Message `content:getImages` → popup hiển thị số ảnh
 - **Git:** branch `main`, commit đầu tiên = toàn bộ Phase 1. Từ Phase 2: mỗi bước một commit (Conventional Commits)
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
@@ -29,7 +29,9 @@ Quyết định phát sinh trong Phase 1:
 | D8 | Content script **inject theo yêu cầu** (`registration: 'runtime'`, không `matches`) | Không xin host permission; chỉ chạy khi user kích hoạt |
 | D9 | CSS content UI = `content-ui.css?inline`, theme Tailwind đổi sang **px** | Không cần web_accessible_resources; không phụ thuộc font-size của trang |
 | D10 | Messaging tự viết, có kiểu (`messaging/protocol.ts`) thay vì thêm thư viện | Ít dependency, dễ hiểu; tiền tố `bg:` / `content:` = người nhận |
-| D11 | Zustand hoãn tới khi content UI có state phức tạp (Phase 2.4 / 3) | Popup/options chỉ cần storage + hook |
+| D11 | Zustand chỉ dùng từ 2.4 (store `src/stores/imageSelection.ts`) | State chọn ảnh được đọc/ghi từ cả code DOM thuần (pickMode) lẫn React |
+| D12 | Chế độ chọn ảnh là chế độ BẬT/TẮT (nút + Esc), không luôn bật | Luôn chặn click trên ảnh sẽ phá link "trang sau" của web truyện |
+| D13 | Tô viền bằng overlay `position: fixed` trong Shadow DOM, không sửa style `<img>` | Giữ nguyên DOM trang; `clip-path` theo khung cuộn cha |
 
 ## Phiên bản (lock thực tế)
 
@@ -41,6 +43,7 @@ Quyết định phát sinh trong Phase 1:
 | vite | 8.4.0 | do WXT kéo về |
 | react / react-dom | 19.3.1 | |
 | @wxt-dev/module-react | 1.2.2 | |
+| zustand | 5.1.0 | thêm ở 2.4 |
 | tailwindcss / @tailwindcss/vite | 4.3.5 | Tailwind v4: cấu hình bằng CSS (`@theme`), không còn tailwind.config.js |
 | typescript | 5.9.3 | **Không lên 7.x** — TS 7 là bản native (Go), template WXT vẫn dùng 5.9 |
 | Python (máy) | 3.14 | Quá mới cho PaddlePaddle → Phase 4 cần venv 3.11/3.12 |
@@ -88,6 +91,7 @@ mangalens-ai/
 │  ├─ images-basic.html            # 8 case phát hiện ảnh (nhỏ, ẩn, hỏng, lazy, cross-origin…)
 │  ├─ images-dynamic.html          # thêm/xoá/đổi ảnh, burst 10 ảnh, lazy kiểu data-src
 │  ├─ webtoon-long.html            # ?count=150|300, ?lazy=0 — webtoon dài để đo hiệu năng
+│  ├─ images-pick.html             # chọn ảnh: ảnh trong link, lớp phủ chống lưu, khung cuộn riêng
 │  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH tự vẽ, icon, avatar)
 │  ├─ assets/                      # ảnh SVG test
 │  └─ fake-backend/health          # file JSON giả lập GET /health
@@ -99,7 +103,9 @@ mangalens-ai/
    │  │  │  ├─ index.tsx           # createShadowRootUi + handler content:ping/show
    │  │  │  ├─ ContentApp.tsx      # panel góc phải dưới
    │  │  │  ├─ useImageScan.ts     # bật/tắt watchImages theo vòng đời panel
-   │  │  │  └─ components/ScanSummary.tsx
+   │  │  │  ├─ useLayoutTick.ts    # render lại khi scroll/resize (cho khung viền)
+   │  │  │  ├─ constants.ts        # CONTENT_UI_TAG, isOwnUi
+   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts
    │  │  │  └─ components/BackendStatusBadge.tsx
@@ -108,6 +114,8 @@ mangalens-ai/
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
    │  ├─ background/               # activateTab.ts, healthCheck.ts
    │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts
+   │  ├─ features/image-selection/ # pickMode.ts, visibleRect.ts
+   │  ├─ stores/imageSelection.ts  # Zustand store chọn ảnh
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
    │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
@@ -137,6 +145,8 @@ mangalens-ai/
 - Icon extension vẫn là icon mặc định của template.
 - Scanner chưa thấy: ảnh nền CSS, `<canvas>` (một số reader chống tải ảnh vẽ bằng canvas), ảnh trong iframe hoặc shadow DOM của trang.
 - Ảnh lazy chưa tải bị tính "chưa tải xong" (không phải ảnh truyện) → số thứ tự "Đang thấy #…" chỉ tính trong ảnh đã phát hiện. Nếu cần tổng số trang thật (kể cả chưa tải) → cân nhắc ở Phase 9 (batch / webtoon).
+- Chế độ chọn: listener capture của TRANG gắn trên window trước MangaLens vẫn chạy trước (hiếm). Trang có `transform` trên `<body>` có thể làm lệch khung `position: fixed`.
+- Lựa chọn ảnh lưu trong store của content script → mất khi F5 trang (chưa lưu storage).
 - Test cross-origin không cần Internet: mở trang bằng `127.0.0.1:5500`, ảnh tải từ `localhost:5500` → khác origin.
 - Câu hỏi coordinate mapping (DPR/zoom/CSS scale) để dành tới Phase 3.
 - `D:\StudioCode\.claude\launch.json` có config `mangalens-popup-preview` (python http.server phục vụ `.output/chrome-mv3`) — chỉ dùng để Claude xem trước UI.
@@ -148,7 +158,7 @@ mangalens-ai/
 | 2.1 ✅ | Image scanner `src/features/image-detection/` (`scanImages`, `getImageId` bằng WeakMap, ngưỡng `IMAGE_FILTER` minSide 100 / area 40 000 px²); lý do loại: not-loaded / broken / hidden (`checkVisibility`) / too-small; panel hiện số ảnh + nút Quét lại + `console.table`; trang test `test-pages/images-basic.html` + ảnh SVG tự sinh (`generate_assets.py`) |
 | 2.2 ✅ | `watchImages` tự quét lại: `MutationObserver` (thêm/xoá `<img>`, đổi `src`/`srcset`), `load`/`error` ở pha capture, `resize`; gộp tín hiệu bằng `lib/scheduler.ts` (debounce 200 ms + maxWait 1000 ms); watcher chạy khi panel mở, dừng khi đóng; lý do loại mới `placeholder` (file gốc < 50 px bị kéo giãn — GIF 1×1 của lazy-load); panel hiện số lần quét + nguyên nhân; trang test `images-dynamic.html` |
 | 2.3 ✅ | `imageRegistry.ts` (id ↔ element qua WeakMap + WeakRef); `trackVisibility.ts` dùng IntersectionObserver (không nghe `scroll`) → panel "Đang thấy: #…"; bỏ trường `isInViewport` (chỉ đúng lúc quét); panel hiện thời gian quét last/TB/max; `console.table` giới hạn 50 dòng; trang `webtoon-long.html` (?count, ?lazy) + 4 dải SVG tiếng Hàn. Đo trong preview: quét 300 ảnh TB 5.4 ms, max 8.2 ms (< 1 frame 16 ms) |
-| 2.4 | Hover highlight + click chọn ảnh (overlay trong Shadow DOM); cân nhắc đưa Zustand vào |
+| 2.4 ✅ | Store Zustand `imageSelection` (isPicking, hoveredId, selectedIds theo thứ tự, detectedIds); `features/image-selection/pickMode.ts`: hit-test bằng `elementsFromPoint` (xuyên lớp phủ chống lưu), listener capture trên window chặn pointerdown/mousedown/mouseup/click/dragstart khi trúng ảnh, Esc thoát; `peekImageId` (không cấp id cho ảnh chuột lướt qua); `ImageHighlights` + `useLayoutTick` (vẽ lại khi scroll/resize, 1 lần/frame) + `visibleRect.ts` (clip-path theo khung cuộn); panel: nút Chọn ảnh / Dừng, số ảnh đã chọn, Bỏ chọn tất cả; trang test `images-pick.html` |
 | 2.5 | Message `content:getImages` → popup hiển thị số ảnh phát hiện |
 | 2.6 | Ghi nhận ảnh cross-origin (chỉ để biết; MVP vẫn chụp bằng captureVisibleTab) |
 
