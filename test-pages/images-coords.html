@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MangaLens test — Hệ toạ độ</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 16px;
+        background: #f1f5f9;
+      }
+      .case {
+        margin: 20px 0;
+        padding: 12px;
+        background: #fff;
+        border-radius: 8px;
+      }
+      .case h2 {
+        font-size: 16px;
+        margin: 0 0 6px;
+      }
+      .expect {
+        color: #475569;
+        font-size: 14px;
+        margin: 0 0 10px;
+      }
+      .expect b {
+        font-family: ui-monospace, monospace;
+      }
+      img {
+        display: block;
+        background: repeating-linear-gradient(45deg, #fde68a, #fde68a 10px, #fef3c7 10px, #fef3c7 20px);
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Cách test mỗi case: bật "Khoanh vùng cần dịch", nhấn ở GÓC TRÊN TRÁI bên trong khung,
+      kéo ra quá GÓC DƯỚI PHẢI (vùng tự kẹp = cả khung phần tử) → đọc dòng "Ảnh gốc" trong panel.
+      Ảnh gốc mọi case: assets/page-ja.svg = 800×1200. Nền sọc vàng = phần khung KHÔNG có ảnh.
+    -->
+    <h1>Trang test hệ toạ độ</h1>
+
+    <section class="case">
+      <h2>Case 1 — Thường: rộng 400 (ảnh thu nhỏ 50%)</h2>
+      <p class="expect">Khoanh cả khung → Ảnh gốc: <b>0, 0 · 800×1200</b></p>
+      <img src="assets/page-ja.svg" style="width: 400px; height: 600px" alt="coords fill" />
+    </section>
+
+    <section class="case">
+      <h2>Case 2 — object-fit: contain trong khung 400×400 (viền trống hai bên)</h2>
+      <p class="expect">
+        Khoanh cả khung → Ảnh gốc: <b>0, 0 · 800×1200</b> (phần sọc vàng bị bỏ). Khoanh chỉ dải sọc bên trái → Ảnh
+        gốc rộng <b>0</b>.
+      </p>
+      <img src="assets/page-ja.svg?c=2" style="width: 400px; height: 400px; object-fit: contain" alt="coords contain" />
+    </section>
+
+    <section class="case">
+      <h2>Case 3 — object-fit: cover trong khung 400×300 (bị cắt trên/dưới)</h2>
+      <p class="expect">Khoanh cả khung → Ảnh gốc: <b>0, 300 · 800×600</b> (chỉ phần giữa ảnh)</p>
+      <img src="assets/page-ja.svg?c=3" style="width: 400px; height: 300px; object-fit: cover" alt="coords cover" />
+    </section>
+
+    <section class="case">
+      <h2>Case 4 — padding 20px + border 10px (khung ngoài 460×660)</h2>
+      <p class="expect">Khoanh cả khung → CSS rộng <b>460</b>, Ảnh gốc: <b>0, 0 · 800×1200</b></p>
+      <img
+        src="assets/page-ja.svg?c=4"
+        style="width: 400px; height: 600px; padding: 20px; border: 10px solid #334155"
+        alt="coords padding"
+      />
+    </section>
+
+    <section class="case">
+      <h2>Case 5 — object-fit: none, object-position: 0 0 trong khung 300×300</h2>
+      <p class="expect">Khoanh cả khung → Ảnh gốc: <b>0, 0 · 300×300</b> (góc trên trái, kích thước thật)</p>
+      <img
+        src="assets/page-ja.svg?c=5"
+        style="width: 300px; height: 300px; object-fit: none; object-position: 0 0"
+        alt="coords none"
+      />
+    </section>
+  </body>
+</html>

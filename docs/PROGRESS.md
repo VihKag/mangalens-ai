@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 3 — Region Selection (Phase 2 HOÀN TẤT 2026-12-01, user test OK)
-- **Bước vừa xong:** 3.2 — Di chuyển + đổi cỡ vùng bằng 8 điểm nắm (user test OK, đã commit)
-- **Bước tiếp theo:** 3.3 — Hệ toạ độ: tương đối → CSS px / device px / natural px
+- **Bước vừa xong:** 3.3 — Hệ toạ độ + Vitest (user test OK, đã commit)
+- **Bước tiếp theo:** 3.4 — Chụp vùng: `bg:captureRegion` (captureVisibleTab + OffscreenCanvas)
 - **Git:** branch `main`. Phase 1 = 1 commit (6356766); Phase 2: mỗi bước một commit (Conventional Commits) — 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
@@ -34,6 +34,8 @@ Quyết định phát sinh trong Phase 1–2:
 | D13 | Tô viền bằng overlay `position: fixed` trong Shadow DOM, không sửa style `<img>` | Giữ nguyên DOM trang; `clip-path` theo khung cuộn cha |
 | D14 | Phân loại `pixelAccess` (readable/tainted) theo đúng luật CORS của trình duyệt, KHÔNG thử canvas khi quét | Luật là tất định (cùng origin, hoặc có crossorigin + đã tải ⇒ đọc được); thử canvas cho 300 ảnh tốn thời gian. Đã đối chiếu 4/4 với `getImageData` thật |
 | D15 | Server trang test = `test-pages/serve.py` (http.server + `Access-Control-Allow-Origin: *`) | Cần để test ảnh cross-origin có CORS (case 9) |
+| D16 | Unit test bằng **Vitest 4.1.12** + `WxtVitest()` cho hàm thuần (geometry, coordinates); `npm run check` = compile + test + build | Phép tính toạ độ dễ sai, khó soát bằng mắt; Vitest 4 là bản WXT dùng để tự test |
+| D17 | Device px làm tròn RA NGOÀI (floor trái/trên, ceil phải/dưới); natural px tính qua khung ảnh thực (object-fit/position, border, padding) | Không cắt mất nửa pixel chữ ở mép; vùng rơi vào viền trống của contain bị bỏ |
 
 ## Phiên bản (lock thực tế)
 
@@ -45,6 +47,7 @@ Quyết định phát sinh trong Phase 1–2:
 | vite | 8.4.0 | do WXT kéo về |
 | react / react-dom | 19.3.1 | |
 | @wxt-dev/module-react | 1.2.2 | |
+| vitest | 4.1.12 | devDependency, thêm ở 3.3 (bản WXT dùng; Vitest 5 có nhưng chưa dùng) |
 | zustand | 5.1.0 | thêm ở 2.4 |
 | tailwindcss / @tailwindcss/vite | 4.3.5 | Tailwind v4: cấu hình bằng CSS (`@theme`), không còn tailwind.config.js |
 | typescript | 5.9.3 | **Không lên 7.x** — TS 7 là bản native (Go), template WXT vẫn dùng 5.9 |
@@ -95,6 +98,7 @@ mangalens-ai/
 │  ├─ images-dynamic.html          # thêm/xoá/đổi ảnh, burst 10 ảnh, lazy kiểu data-src
 │  ├─ webtoon-long.html            # ?count=150|300, ?lazy=0 — webtoon dài để đo hiệu năng
 │  ├─ images-pick.html             # chọn ảnh: ảnh trong link, lớp phủ chống lưu, khung cuộn riêng
+│  ├─ images-coords.html           # hệ toạ độ: fill, contain, cover, padding+border, none
 │  ├─ serve.py                     # server tĩnh có CORS — `python test-pages/serve.py` (cổng 5500)
 │  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH, dải webtoon KO tự vẽ, icon, avatar)
 │  ├─ assets/                      # ảnh SVG test
@@ -111,7 +115,7 @@ mangalens-ai/
    │  │  │  ├─ useRegionDrag.ts    # kéo di chuyển / đổi cỡ vùng (Pointer Capture)
    │  │  │  ├─ constants.ts        # CONTENT_UI_TAG, isOwnUi
    │  │  │  ├─ pageImageStats.ts   # trả lời content:getImageStats
-   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay
+   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts, usePageImageStats.ts
    │  │  │  └─ components/        # BackendStatusBadge, PageImagesCard
@@ -121,7 +125,7 @@ mangalens-ai/
    │  ├─ background/               # activateTab.ts, healthCheck.ts
    │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts, pixelAccess.ts
    │  ├─ features/image-selection/ # pickMode.ts, hitTest.ts, visibleRect.ts
-   │  ├─ features/region-selection/ # regionMode.ts, geometry.ts
+   │  ├─ features/region-selection/ # regionMode.ts, geometry.ts, coordinates.ts (+ *.test.ts)
    │  ├─ stores/                   # Zustand: imageSelection.ts, imageScan.ts, regions.ts; interactionMode.ts (chuyển chế độ)
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
@@ -132,9 +136,10 @@ mangalens-ai/
    │  └─ assets/styles/            # tokens.css, tailwind.css (trang), content-ui.css (Shadow DOM, px)
    ├─ public/icon/                 # icon mặc định của template (thay ở Phase 10)
    ├─ wxt.config.ts                # srcDir, Tailwind plugin, manifest, commands
+   ├─ vitest.config.ts             # unit test (WxtVitest), file *.test.ts trong src/
    ├─ tsconfig.json
    ├─ README.md                    # lệnh + cấu trúc src/
-   └─ package.json                 # scripts: dev, build, compile, check, zip
+   └─ package.json                 # scripts: dev, build, compile, test, test:watch, check, zip
 ```
 
 **Quy ước:** import `@/…` → `extension/src/…`. Component dùng ở 1 entrypoint → để cạnh entrypoint; dùng từ 2 nơi trở lên → `src/components`. Thêm message = thêm 1 dòng `ProtocolMap` + đăng ký handler ở đúng context.
@@ -157,7 +162,8 @@ mangalens-ai/
 - Ở chế độ khoanh vùng, nhấn chuột BÊN TRONG một vùng có sẵn = di chuyển vùng đó (không vẽ được vùng mới chồng lên vùng cũ). Đang kéo mà cuộn trang thì vùng lệch theo quãng cuộn (hiếm).
 - Khoanh vùng chưa có con trỏ hình chữ thập (muốn đổi cursor phải sửa CSS của trang — đang tránh).
 - Test cross-origin không cần Internet: mở trang bằng `127.0.0.1:5500`, ảnh tải từ `localhost:5500` → khác origin.
-- Câu hỏi coordinate mapping (DPR/zoom/CSS scale) → Phase 3.3.
+- `naturalWidth` là kích thước ĐÃ CHIA theo mật độ srcset (ảnh `2x` 1600px → naturalWidth 800). Phase 7 lấy file gốc phải nhân thêm `bitmap.width / naturalWidth`.
+- Pinch-zoom bằng touchpad (visual viewport) chưa được tính vào device px; browser zoom (Ctrl +/−) đã đúng vì nằm trong devicePixelRatio.
 - Console Windows trên máy này dùng bảng mã cp950: script Python in tiếng Việt có dấu ra console sẽ crash → chỉ in ASCII (hoặc đặt `PYTHONIOENCODING=utf-8`).
 - `D:\StudioCode\.claude\launch.json`: `mangalens-popup-preview` (phục vụ `.output/chrome-mv3`, cổng 4173) và `mangalens-test-pages` (serve.py, cổng 5500, `autoPort: false` vì trang test cần đúng 5500) — chỉ dùng để Claude xem trước.
 
@@ -192,7 +198,7 @@ watchImages (MutationObserver + load/error + resize, debounce 200 / maxWait 1000
 |---|---|
 | 3.1 ✅ | `stores/regions.ts` (vùng lưu toạ độ **tương đối 0–1** theo khung ảnh → tự bám ảnh khi cuộn/zoom; draft + commit; prune khi ảnh biến mất); `features/region-selection/regionMode.ts` (pointerdown/move/up ở pha capture, kẹp trong ảnh, < 10 px = click nhầm, chặn `click` sau khi thả, thả chuột ngoài cửa sổ → kết thúc ở pointermove `buttons === 0`, Esc: huỷ draft / thoát); `features/image-selection/hitTest.ts` (tách `findImageAt` dùng chung); `stores/interactionMode.ts` (chọn ảnh ↔ khoanh vùng loại trừ nhau); `RegionOverlay` (khung vàng V1, V2…, draft nét đứt + kích thước) + `RegionControls` trong panel |
 | 3.2 ✅ | `features/region-selection/geometry.ts` (hàm thuần `moveRegion`, `resizeRegion` — luôn tính từ vị trí lúc nhấn, kẹp 0–1, chừa tối thiểu 10 px); store: `activeRegionId`, `setActiveRegion`, `updateRegion` (vùng vừa vẽ tự thành vùng đang chỉnh); `useRegionDrag` dùng **Pointer Capture** (`setPointerCapture`) thay vì listener trên window; `RegionOverlay`: ở chế độ khoanh vùng thân vùng `pointer-events: auto` + cursor move, vùng đang chỉnh có 8 điểm nắm + kích thước; ngoài chế độ → `pointer-events: none` (click xuyên xuống trang); clip-path chỉ đặt khi cần cắt (tránh cắt nửa ngoài điểm nắm); nhãn V1 dời lên trên khung |
-| 3.3 | Hệ toạ độ: lưu vùng theo toạ độ **tương đối ảnh** (0–1) để vùng bám ảnh khi cuộn/zoom; đổi sang CSS px (màn hình), device px (cho captureVisibleTab, nhân `devicePixelRatio` — đã gồm browser zoom) và natural px (cho Phase 7); xử lý `object-fit` |
+| 3.3 ✅ | `features/region-selection/coordinates.ts`: `relativeToCss`, `cssToDevice` (× scale, làm tròn ra ngoài, kẹp theo kích thước ảnh chụp), `getRenderedImageBox` (fill/contain/cover/none/scale-down + object-position % / px + border + padding), `cssToNatural`, `readImageLayout`, `mapRegion`; panel hiện bảng toạ độ CSS / Device (×dpr) / Ảnh gốc của vùng đang chỉnh; Vitest (`vitest.config.ts`, 20 test cho geometry + coordinates); trang `images-coords.html` (5 case object-fit/padding). Kiểm chứng trong preview: contain → 0,0 800×1200; cover → 20,326 780×574 khớp tính tay |
 | 3.4 | Message `bg:captureRegion`: background gọi `captureVisibleTab`, cắt vùng bằng `OffscreenCanvas` + `createImageBitmap`; vùng phải nằm trong viewport (cuộn vào nếu cần) |
 | 3.5 | Hiện ảnh vùng đã cắt trong panel (xem trước) + tải xuống để kiểm tra độ chính xác |
 | 3.6 | Nhiều vùng, xoá từng vùng / xoá hết, phím tắt; test ở zoom 100/125/150% và DPR khác nhau |

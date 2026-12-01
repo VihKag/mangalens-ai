@@ -10,7 +10,7 @@
    cd D:\StudioCode\mangalens-ai\extension
    npm run check
    ```
-   Kết quả: `tsc` không báo lỗi, build `✔ Finished`.
+   Kết quả: `tsc` không báo lỗi, `Tests … passed` (từ 3.3), build `✔ Finished`.
 2. `chrome://extensions` → Remove MangaLens AI (nếu có) → **Load unpacked** → `extension\.output\chrome-mv3`.
 3. Terminal A — trang test (server có CORS, từ Phase 2.6):
    ```powershell
@@ -150,6 +150,14 @@ Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L.
 - [ ] M7. Vẽ vùng thứ 2 → điểm nắm chuyển sang vùng mới; click vùng cũ → điểm nắm quay về vùng cũ.
 - [ ] M8. Kéo điểm nắm rồi thả chuột NGOÀI cửa sổ Chrome → vùng dừng đúng chỗ, không bị "dính" theo chuột.
 - [ ] M9. Esc thoát chế độ → hết điểm nắm; click lên vùng ở Case B → link của trang chạy (URL thành `#next`).
+
+### N. Hệ toạ độ (3.3)
+- [ ] N1. `npm run test` → `Test Files 2 passed`, `Tests 20 passed`.
+- [ ] N2. Mở `http://127.0.0.1:5500/images-coords.html`, bật khoanh vùng. Với mỗi case: nhấn ở góc trên trái BÊN TRONG khung, kéo ra quá góc dưới phải → dòng **Ảnh gốc** trong panel khớp số in đậm trên trang (Case 1: `0, 0 · 800×1200`; Case 2: `0, 0 · 800×1200`; Case 3: `0, 300 · 800×600`; Case 4: CSS rộng 460, Ảnh gốc `0, 0 · 800×1200`; Case 5: `0, 0 · 300×300`). Sai lệch ±1–2 px do điểm nhấn không đúng mép là bình thường.
+- [ ] N3. Case 2: khoanh CHỈ dải sọc vàng bên trái → Ảnh gốc rộng **0**.
+- [ ] N4. Cuộn trang → dòng CSS px và Device đổi, dòng Ảnh gốc KHÔNG đổi.
+- [ ] N5. Ctrl + (zoom 125%) → Device ghi `(×1.25)`, Device ≈ CSS × 1.25; Ảnh gốc KHÔNG đổi. Ctrl 0 để về 100%.
+- [ ] N6. (Nếu màn hình laptop đặt scale 125–150% trong Windows) Device ghi `(×1.25)` / `(×1.5)` ngay cả ở zoom 100%.
 
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |

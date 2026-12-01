@@ -11,7 +11,8 @@ Xem hướng dẫn chung ở [README gốc](../README.md) và tiến độ ở [
 | `npm run dev` | Dev server + mở Chrome có sẵn extension, hot reload |
 | `npm run build` | Build bản thật ra `.output/chrome-mv3` |
 | `npm run compile` | Kiểm tra TypeScript (không build) |
-| `npm run check` | `compile` + `build` — chạy trước mỗi commit |
+| `npm run test` | Chạy unit test (Vitest) một lần; `npm run test:watch` để chạy lại khi sửa file |
+| `npm run check` | `compile` + `test` + `build` — chạy trước mỗi commit |
 | `npm run zip` | Đóng gói `.zip` để nộp Chrome Web Store (Phase 10) |
 
 ## Cấu trúc `src/`

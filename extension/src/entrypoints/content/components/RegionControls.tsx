@@ -1,6 +1,8 @@
 import { enterRegionMode } from '@/stores/interactionMode';
 import { useRegions } from '@/stores/regions';
 
+import { RegionCoordinates } from './RegionCoordinates';
+
 /** Nút bật/tắt chế độ khoanh vùng + số vùng đã khoanh. */
 export function RegionControls() {
   const isDrawing = useRegions((state) => state.isDrawing);
@@ -27,6 +29,8 @@ export function RegionControls() {
           Nhấn giữ chuột trên ảnh truyện rồi kéo quanh bong bóng thoại. Esc: huỷ vùng đang kéo / thoát.
         </p>
       )}
+
+      <RegionCoordinates />
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-slate-600">
