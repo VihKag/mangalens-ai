@@ -1,6 +1,7 @@
 import { enterRegionMode } from '@/stores/interactionMode';
 import { useRegions } from '@/stores/regions';
 
+import { RegionCapturePreview } from './RegionCapturePreview';
 import { RegionCoordinates } from './RegionCoordinates';
 
 /** Nút bật/tắt chế độ khoanh vùng + số vùng đã khoanh. */
@@ -31,6 +32,8 @@ export function RegionControls() {
       )}
 
       <RegionCoordinates />
+
+      <RegionCapturePreview />
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-slate-600">

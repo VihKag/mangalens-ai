@@ -54,8 +54,12 @@ export function ContentApp({ onClose }: ContentAppProps) {
     [],
   );
 
+  // Đang chụp màn hình → giấu TOÀN BỘ UI (khung vùng, panel) để không lọt vào ảnh chụp.
+  // visibility: hidden được kế thừa xuống mọi phần tử con, kể cả phần tử position: fixed.
+  const isCapturing = useRegions((state) => state.isCapturing);
+
   return (
-    <>
+    <div className={isCapturing ? 'invisible' : undefined}>
       <ImageHighlights />
       <RegionOverlay />
 
@@ -93,6 +97,6 @@ export function ContentApp({ onClose }: ContentAppProps) {
           <dd className="font-medium">{TRANSLATION_STYLE_INFO[style.value].label}</dd>
         </dl>
       </div>
-    </>
+    </div>
   );
 }

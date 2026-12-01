@@ -21,6 +21,20 @@ export interface Region {
   height: number;
 }
 
+/** Ảnh chụp của một vùng (Phase 3.4). */
+export interface RegionCapture {
+  /** PNG dạng data URL. */
+  dataUrl: string;
+  /** Kích thước ảnh (pixel thật của màn hình). */
+  width: number;
+  height: number;
+  /** Tỉ lệ CSS px → pixel ảnh chụp. */
+  scale: number;
+  /** true nếu chỉ chụp được một phần vùng (phần còn lại bị khung cuộn / màn hình che). */
+  partial: boolean;
+  capturedAt: number;
+}
+
 export interface RegionState {
   /** Đang ở chế độ khoanh vùng. */
   isDrawing: boolean;
@@ -30,6 +44,10 @@ export interface RegionState {
   draft: Region | null;
   /** Vùng đang được chỉnh (hiện 8 điểm nắm). Chỉ có ý nghĩa khi isDrawing. */
   activeRegionId: string | null;
+  /** Ảnh chụp theo id vùng. Vùng bị di chuyển/đổi cỡ → ảnh cũ bị xoá (không còn đúng). */
+  captures: Record<string, RegionCapture>;
+  /** Đang chụp → giấu toàn bộ UI MangaLens để không lọt vào ảnh chụp màn hình. */
+  isCapturing: boolean;
 
   startDrawing: () => void;
   stopDrawing: () => void;
@@ -39,6 +57,8 @@ export interface RegionState {
   setActiveRegion: (id: string | null) => void;
   /** Cập nhật vị trí/kích thước một vùng (khi kéo di chuyển / đổi cỡ). */
   updateRegion: (id: string, geometry: Pick<Region, 'x' | 'y' | 'width' | 'height'>) => void;
+  setCapture: (id: string, capture: RegionCapture) => void;
+  setCapturing: (isCapturing: boolean) => void;
   clearRegions: () => void;
   /** Sau mỗi lần quét: xoá vùng thuộc ảnh không còn trên trang. */
   pruneRegions: (detectedIds: ReadonlySet<string>) => void;
@@ -57,6 +77,8 @@ export const useRegions = create<RegionState>()((set) => ({
   regions: [],
   draft: null,
   activeRegionId: null,
+  captures: {},
+  isCapturing: false,
 
   startDrawing: () => set({ isDrawing: true }),
   stopDrawing: () => set({ isDrawing: false, draft: null, activeRegionId: null }),
@@ -69,15 +91,23 @@ export const useRegions = create<RegionState>()((set) => ({
     ),
   setActiveRegion: (activeRegionId) => set({ activeRegionId }),
   updateRegion: (id, geometry) =>
-    set((state) => ({
-      regions: state.regions.map((region) => (region.id === id ? { ...region, ...geometry } : region)),
-    })),
-  clearRegions: () => set({ regions: [], draft: null, activeRegionId: null }),
+    set((state) => {
+      const { [id]: _staleCapture, ...captures } = state.captures; // vùng đổi → ảnh chụp cũ hết đúng
+      return {
+        regions: state.regions.map((region) => (region.id === id ? { ...region, ...geometry } : region)),
+        captures,
+      };
+    }),
+  setCapture: (id, capture) => set((state) => ({ captures: { ...state.captures, [id]: capture } })),
+  setCapturing: (isCapturing) => set({ isCapturing }),
+  clearRegions: () => set({ regions: [], draft: null, activeRegionId: null, captures: {} }),
   pruneRegions: (detectedIds) =>
     set((state) => {
       const regions = state.regions.filter((region) => detectedIds.has(region.imageId));
+      const keptIds = new Set(regions.map((region) => region.id));
       return {
         regions,
+        captures: Object.fromEntries(Object.entries(state.captures).filter(([id]) => keptIds.has(id))),
         draft: state.draft !== null && detectedIds.has(state.draft.imageId) ? state.draft : null,
         activeRegionId: regions.some((region) => region.id === state.activeRegionId) ? state.activeRegionId : null,
       };

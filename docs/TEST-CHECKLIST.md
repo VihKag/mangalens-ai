@@ -159,6 +159,18 @@ Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L.
 - [ ] N5. Ctrl + (zoom 125%) → Device ghi `(×1.25)`, Device ≈ CSS × 1.25; Ảnh gốc KHÔNG đổi. Ctrl 0 để về 100%.
 - [ ] N6. (Nếu màn hình laptop đặt scale 125–150% trong Windows) Device ghi `(×1.25)` / `(×1.5)` ngay cả ở zoom 100%.
 
+### O. Chụp vùng (3.4)
+- [ ] O1. `npm run check` → `Tests 27 passed`.
+- [ ] O2. Trên `images-pick.html` (hoặc trang truyện thật): bật khoanh vùng, khoanh quanh một bong bóng thoại → bấm **📸 Chụp vùng V1** → UI MangaLens chớp tắt rất nhanh → panel hiện ảnh xem trước đúng nội dung bong bóng.
+- [ ] O3. Ảnh xem trước KHÔNG có viền vàng, nhãn V1, hay panel lọt vào.
+- [ ] O4. Dòng dưới ảnh: kích thước ≈ kích thước vùng × tỉ lệ (zoom 100% trên màn hình 100% → `×1`). Bấm **Tải PNG** → file `mangalens-V1.png` mở ra đúng nội dung, chữ nét.
+- [ ] O5. Ctrl + (125%) → khoanh + chụp lại → `×1.25`, ảnh vẫn đúng chỗ, không lệch. Ctrl 0 để về 100%.
+- [ ] O6. Khoanh một vùng, cuộn để vùng ra khỏi màn hình, rồi bấm Chụp → trang tự cuộn về vùng, ảnh chụp đúng.
+- [ ] O7. Case D (khung cuộn riêng): khoanh vùng, cuộn KHUNG để che bớt vùng → Chụp → có cảnh báo "⚠ Chỉ chụp được phần vùng đang hiển thị".
+- [ ] O8. Di chuyển / đổi cỡ vùng sau khi chụp → ảnh xem trước biến mất (ảnh cũ không còn đúng), chụp lại được.
+- [ ] O9. Bấm Chụp liên tục nhanh 3–4 lần → không báo lỗi (tự chờ khi vượt giới hạn 2 lần/giây của Chrome).
+- [ ] O10. Trên ảnh cross-origin (Case 5 `images-basic.html` — "khoá pixel") → vẫn chụp được bình thường.
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|

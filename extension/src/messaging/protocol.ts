@@ -44,9 +44,28 @@ export interface PageImageStats {
   isPicking: boolean;
 }
 
+/** Yêu cầu chụp một vùng (Phase 3.4). Toạ độ CSS px so với viewport. */
+export interface CaptureRegionRequest {
+  rect: { x: number; y: number; width: number; height: number };
+  /** window.innerWidth lúc chụp — background dùng để đo tỉ lệ ảnh chụp. */
+  viewportWidth: number;
+}
+
+export interface CaptureRegionResult {
+  /** Ảnh vùng đã cắt, PNG dạng data URL. */
+  dataUrl: string;
+  /** Kích thước ảnh cắt (pixel thật). */
+  width: number;
+  height: number;
+  /** Tỉ lệ CSS px → pixel ảnh chụp đã đo được. */
+  scale: number;
+}
+
 export interface ProtocolMap {
   'bg:healthCheck': { request: undefined; response: HealthCheckResult };
   'bg:activateTab': { request: { tabId: number }; response: ActivateTabResult };
+  /** Content gửi: background chụp tab của người gửi và cắt đúng vùng. */
+  'bg:captureRegion': { request: CaptureRegionRequest; response: CaptureRegionResult };
 
   'content:ping': { request: undefined; response: { ready: true } };
   'content:show': { request: undefined; response: undefined };

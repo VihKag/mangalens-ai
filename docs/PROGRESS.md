@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 3 — Region Selection (Phase 2 HOÀN TẤT 2026-12-01, user test OK)
-- **Bước vừa xong:** 3.3 — Hệ toạ độ + Vitest (user test OK, đã commit)
-- **Bước tiếp theo:** 3.4 — Chụp vùng: `bg:captureRegion` (captureVisibleTab + OffscreenCanvas)
+- **Bước vừa xong:** 3.4 — Chụp vùng: `bg:captureRegion` (user test OK, đã commit)
+- **Bước tiếp theo:** 3.5 — Xem trước / tải xuống / chụp nhiều vùng (hoàn thiện UI ảnh chụp)
 - **Git:** branch `main`. Phase 1 = 1 commit (6356766); Phase 2: mỗi bước một commit (Conventional Commits) — 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
@@ -35,6 +35,8 @@ Quyết định phát sinh trong Phase 1–2:
 | D14 | Phân loại `pixelAccess` (readable/tainted) theo đúng luật CORS của trình duyệt, KHÔNG thử canvas khi quét | Luật là tất định (cùng origin, hoặc có crossorigin + đã tải ⇒ đọc được); thử canvas cho 300 ảnh tốn thời gian. Đã đối chiếu 4/4 với `getImageData` thật |
 | D15 | Server trang test = `test-pages/serve.py` (http.server + `Access-Control-Allow-Origin: *`) | Cần để test ảnh cross-origin có CORS (case 9) |
 | D16 | Unit test bằng **Vitest 4.1.12** + `WxtVitest()` cho hàm thuần (geometry, coordinates); `npm run check` = compile + test + build | Phép tính toạ độ dễ sai, khó soát bằng mắt; Vitest 4 là bản WXT dùng để tự test |
+| D18 | Tỉ lệ cắt ảnh chụp = `chiều rộng ảnh chụp ÷ window.innerWidth` (đo từ ảnh thật), không dùng thẳng devicePixelRatio | Chrome làm tròn kích thước ảnh chụp khi dpr lẻ (1.1, 1.25…) |
+| D19 | Giấu UI khi chụp bằng React (`isCapturing` → class `invisible` trên gốc của ContentApp), KHÔNG bằng style trên host | `:host { all: initial !important }` của WXT thắng mọi style (kể cả inline !important) đặt từ bên ngoài shadow root |
 | D17 | Device px làm tròn RA NGOÀI (floor trái/trên, ceil phải/dưới); natural px tính qua khung ảnh thực (object-fit/position, border, padding) | Không cắt mất nửa pixel chữ ở mép; vùng rơi vào viền trống của contain bị bỏ |
 
 ## Phiên bản (lock thực tế)
@@ -77,6 +79,7 @@ Quyết định phát sinh trong Phase 1–2:
 |---|---|---|
 | `bg:healthCheck` | popup → background | — → `{status, url, latencyMs?, error?}` |
 | `bg:activateTab` | popup → background | `{tabId}` → `{action: 'injected' \| 'shown'}` |
+| `bg:captureRegion` | content → background | `{rect (CSS px), viewportWidth}` → `{dataUrl (PNG), width, height, scale}` |
 | `content:ping` | background → content | — → `{ready: true}` |
 | `content:show` | background → content | — → — |
 | `content:getImageStats` | popup → content | — → `PageImageStats` |
@@ -115,22 +118,23 @@ mangalens-ai/
    │  │  │  ├─ useRegionDrag.ts    # kéo di chuyển / đổi cỡ vùng (Pointer Capture)
    │  │  │  ├─ constants.ts        # CONTENT_UI_TAG, isOwnUi
    │  │  │  ├─ pageImageStats.ts   # trả lời content:getImageStats
-   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates
+   │  │  │  ├─ regionCapture.ts    # cuộn, giấu UI, gửi bg:captureRegion
+   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates, RegionCapturePreview
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts, usePageImageStats.ts
    │  │  │  └─ components/        # BackendStatusBadge, PageImagesCard
    │  │  └─ options/               # tab riêng (manifest.open_in_tab)
    │  │     ├─ index.html, main.tsx, App.tsx
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
-   │  ├─ background/               # activateTab.ts, healthCheck.ts
+   │  ├─ background/               # activateTab.ts, healthCheck.ts, captureRegion.ts
    │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts, pixelAccess.ts
    │  ├─ features/image-selection/ # pickMode.ts, hitTest.ts, visibleRect.ts
-   │  ├─ features/region-selection/ # regionMode.ts, geometry.ts, coordinates.ts (+ *.test.ts)
+   │  ├─ features/region-selection/ # regionMode.ts, geometry.ts, coordinates.ts, crop.ts (+ *.test.ts)
    │  ├─ stores/                   # Zustand: imageSelection.ts, imageScan.ts, regions.ts; interactionMode.ts (chuyển chế độ)
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
    │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
-   │  ├─ lib/                      # backendUrl.ts, contentScript.ts, scheduler.ts
+   │  ├─ lib/                      # backendUrl.ts, contentScript.ts, scheduler.ts, dataUrl.ts (+ test)
    │  ├─ storage/settings.ts       # storage items + resetAllSettings
    │  ├─ types/                    # settings.ts, backend.ts (không gọi Chrome API)
    │  └─ assets/styles/            # tokens.css, tailwind.css (trang), content-ui.css (Shadow DOM, px)
@@ -163,6 +167,8 @@ mangalens-ai/
 - Khoanh vùng chưa có con trỏ hình chữ thập (muốn đổi cursor phải sửa CSS của trang — đang tránh).
 - Test cross-origin không cần Internet: mở trang bằng `127.0.0.1:5500`, ảnh tải từ `localhost:5500` → khác origin.
 - `naturalWidth` là kích thước ĐÃ CHIA theo mật độ srcset (ảnh `2x` 1600px → naturalWidth 800). Phase 7 lấy file gốc phải nhân thêm `bitmap.width / naturalWidth`.
+- Chụp vùng chỉ cuộn CỬA SỔ; vùng bị khung cuộn bên trong che một phần → chỉ chụp phần nhìn thấy (`partial`, có cảnh báo). Vùng cao hơn màn hình → chỉ chụp phần trên.
+- Ảnh chụp lưu trong bộ nhớ content script (data URL) → mất khi F5; nhiều vùng lớn sẽ tốn RAM (xem lại ở Phase 5 khi có cache IndexedDB).
 - Pinch-zoom bằng touchpad (visual viewport) chưa được tính vào device px; browser zoom (Ctrl +/−) đã đúng vì nằm trong devicePixelRatio.
 - Console Windows trên máy này dùng bảng mã cp950: script Python in tiếng Việt có dấu ra console sẽ crash → chỉ in ASCII (hoặc đặt `PYTHONIOENCODING=utf-8`).
 - `D:\StudioCode\.claude\launch.json`: `mangalens-popup-preview` (phục vụ `.output/chrome-mv3`, cổng 4173) và `mangalens-test-pages` (serve.py, cổng 5500, `autoPort: false` vì trang test cần đúng 5500) — chỉ dùng để Claude xem trước.
@@ -199,7 +205,7 @@ watchImages (MutationObserver + load/error + resize, debounce 200 / maxWait 1000
 | 3.1 ✅ | `stores/regions.ts` (vùng lưu toạ độ **tương đối 0–1** theo khung ảnh → tự bám ảnh khi cuộn/zoom; draft + commit; prune khi ảnh biến mất); `features/region-selection/regionMode.ts` (pointerdown/move/up ở pha capture, kẹp trong ảnh, < 10 px = click nhầm, chặn `click` sau khi thả, thả chuột ngoài cửa sổ → kết thúc ở pointermove `buttons === 0`, Esc: huỷ draft / thoát); `features/image-selection/hitTest.ts` (tách `findImageAt` dùng chung); `stores/interactionMode.ts` (chọn ảnh ↔ khoanh vùng loại trừ nhau); `RegionOverlay` (khung vàng V1, V2…, draft nét đứt + kích thước) + `RegionControls` trong panel |
 | 3.2 ✅ | `features/region-selection/geometry.ts` (hàm thuần `moveRegion`, `resizeRegion` — luôn tính từ vị trí lúc nhấn, kẹp 0–1, chừa tối thiểu 10 px); store: `activeRegionId`, `setActiveRegion`, `updateRegion` (vùng vừa vẽ tự thành vùng đang chỉnh); `useRegionDrag` dùng **Pointer Capture** (`setPointerCapture`) thay vì listener trên window; `RegionOverlay`: ở chế độ khoanh vùng thân vùng `pointer-events: auto` + cursor move, vùng đang chỉnh có 8 điểm nắm + kích thước; ngoài chế độ → `pointer-events: none` (click xuyên xuống trang); clip-path chỉ đặt khi cần cắt (tránh cắt nửa ngoài điểm nắm); nhãn V1 dời lên trên khung |
 | 3.3 ✅ | `features/region-selection/coordinates.ts`: `relativeToCss`, `cssToDevice` (× scale, làm tròn ra ngoài, kẹp theo kích thước ảnh chụp), `getRenderedImageBox` (fill/contain/cover/none/scale-down + object-position % / px + border + padding), `cssToNatural`, `readImageLayout`, `mapRegion`; panel hiện bảng toạ độ CSS / Device (×dpr) / Ảnh gốc của vùng đang chỉnh; Vitest (`vitest.config.ts`, 20 test cho geometry + coordinates); trang `images-coords.html` (5 case object-fit/padding). Kiểm chứng trong preview: contain → 0,0 800×1200; cover → 20,326 780×574 khớp tính tay |
-| 3.4 | Message `bg:captureRegion`: background gọi `captureVisibleTab`, cắt vùng bằng `OffscreenCanvas` + `createImageBitmap`; vùng phải nằm trong viewport (cuộn vào nếu cần) |
+| 3.4 ✅ | `background/captureRegion.ts`: `captureVisibleTab(sender.tab.windowId, png)` (thử lại 1 lần khi vượt 2 lần/giây; lỗi quyền → hướng dẫn Alt+Shift+L) → `createImageBitmap` → `planCrop` (`features/region-selection/crop.ts`, tỉ lệ đo từ ảnh chụp) → `OffscreenCanvas.drawImage` → PNG → `lib/dataUrl.ts` (base64 theo khúc 32 KB); content `regionCapture.ts`: cuộn cửa sổ cho vùng lọt màn hình, cắt theo phần ảnh nhìn thấy (`partial` nếu bị che), giấu UI 2 frame rồi chụp; store `captures` (vùng đổi → xoá ảnh cũ) + `isCapturing`; panel: nút "📸 Chụp vùng Vn", ảnh xem trước + kích thước + Tải PNG. Kiểm chứng bằng ảnh chụp giả mã hoá toạ độ ×2: cắt đúng (200,296) 400×320, UI ẩn lúc chụp |
 | 3.5 | Hiện ảnh vùng đã cắt trong panel (xem trước) + tải xuống để kiểm tra độ chính xác |
 | 3.6 | Nhiều vùng, xoá từng vùng / xoá hết, phím tắt; test ở zoom 100/125/150% và DPR khác nhau |
 
