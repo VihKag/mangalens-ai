@@ -2,6 +2,7 @@
  * Kiểu dữ liệu cho tính năng phát hiện ảnh (Phase 2).
  * Chỉ chứa type + hằng số → dùng được ở content, popup, background.
  */
+import type { PixelAccess } from './pixelAccess';
 
 export interface Size {
   width: number;
@@ -20,8 +21,10 @@ export interface DetectedImage {
   rendered: Size;
   /** natural.width / rendered.width — >1 nghĩa là ảnh bị thu nhỏ khi hiển thị. */
   scale: number;
-  /** Ảnh đến từ origin khác trang → canvas sẽ bị "tainted" nếu vẽ trực tiếp. */
+  /** Ảnh đến từ origin khác trang. */
   isCrossOrigin: boolean;
+  /** Đọc được pixel bằng canvas không (xem pixelAccess.ts). */
+  pixelAccess: PixelAccess;
 }
 
 /** Lý do một <img> bị loại. */

@@ -8,6 +8,7 @@
  *  - ảnh nền CSS (background-image), <canvas>, ảnh trong iframe / shadow DOM của trang
  */
 import { getImageId } from './imageRegistry';
+import { getPixelAccess, isCrossOriginUrl } from './pixelAccess';
 import { IMAGE_FILTER, type DetectedImage, type ScanInfo, type ScanResult, type SkipReason } from './types';
 
 /** Phân loại một <img>. Trả về lý do bị loại, hoặc null nếu là ảnh truyện. */
@@ -34,17 +35,6 @@ function classify(img: HTMLImageElement, rect: DOMRect): SkipReason | null {
   return null;
 }
 
-function isCrossOrigin(src: string): boolean {
-  try {
-    const url = new URL(src, document.baseURI);
-    // data: / blob: được tạo ngay trong trang → không bị coi là cross-origin.
-    if (url.protocol === 'data:' || url.protocol === 'blob:') return false;
-    return url.origin !== window.location.origin;
-  } catch {
-    return true; // URL lạ → coi như cross-origin cho an toàn
-  }
-}
-
 export function scanImages(root: ParentNode = document): ScanResult {
   const startedAt = performance.now();
   const images: DetectedImage[] = [];
@@ -62,13 +52,15 @@ export function scanImages(root: ParentNode = document): ScanResult {
       continue;
     }
 
+    const isCrossOrigin = isCrossOriginUrl(src);
     images.push({
       id: getImageId(img),
       src,
       natural: { width: img.naturalWidth, height: img.naturalHeight },
       rendered: { width: Math.round(rect.width), height: Math.round(rect.height) },
       scale: Math.round((img.naturalWidth / rect.width) * 100) / 100,
-      isCrossOrigin: isCrossOrigin(src),
+      isCrossOrigin,
+      pixelAccess: getPixelAccess(img, isCrossOrigin),
     });
   }
 
@@ -94,6 +86,7 @@ export function logScanResult(result: ScanResult, info?: ScanInfo): void {
       gốc: `${image.natural.width}×${image.natural.height}`,
       scale: image.scale,
       cross_origin: image.isCrossOrigin,
+      pixel: image.pixelAccess,
       src: image.src.slice(-60),
     })),
   );

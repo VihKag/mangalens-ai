@@ -3,8 +3,9 @@
 Extension Chrome dịch chữ trong ảnh manga / manhwa / manhua sang tiếng Việt:
 khoanh vùng trên ảnh → OCR → AI dịch → hiển thị kết quả ngay trên trang.
 
-> Trạng thái: **Phase 1 hoàn tất** — khung extension (popup, options, content script, background, messaging).
-> OCR và dịch chưa có. Chi tiết: [docs/PROGRESS.md](docs/PROGRESS.md).
+> Trạng thái: **Phase 2 hoàn tất** — khung extension + phát hiện ảnh truyện trên trang (tự cập nhật,
+> theo dõi ảnh đang hiển thị, chọn ảnh bằng chuột, số liệu trên popup). Chưa có khoanh vùng / OCR / dịch.
+> Chi tiết: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Kiến trúc
 
@@ -18,7 +19,7 @@ Popup / Options (React) ──message──► Background service worker ──H
 
 - `extension/` — Chrome extension (WXT + React + TypeScript + Tailwind). Xem [extension/README.md](extension/README.md).
 - `backend/` — FastAPI + PaddleOCR + LLM (chưa có, Phase 4).
-- `test-pages/` — trang HTML để test thủ công.
+- `test-pages/` — trang HTML + ảnh SVG tự vẽ để test thủ công; chạy bằng `python test-pages/serve.py` (cổng 5500).
 - `docs/` — tiến độ, checklist test.
 
 ## Chạy thử

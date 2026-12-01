@@ -5,10 +5,9 @@
 
 ## Trạng thái hiện tại
 
-- **Phase:** 2 — Webpage Image Detection (Phase 1 hoàn tất + commit 6356766)
-- **Bước vừa xong:** 2.5 — Popup hiển thị số ảnh của trang (user test OK, đã commit)
-- **Bước tiếp theo:** 2.6 — Ghi nhận ảnh cross-origin + tổng kết Phase 2
-- **Git:** branch `main`, commit đầu tiên = toàn bộ Phase 1. Từ Phase 2: mỗi bước một commit (Conventional Commits)
+- **Phase:** 3 — Region Selection (Phase 2 HOÀN TẤT 2026-12-01, user test OK)
+- **Bước tiếp theo:** Phase 3.1 — Chế độ khoanh vùng: kéo chuột vẽ hình chữ nhật trên ảnh (chờ user xác nhận bắt đầu Phase 3)
+- **Git:** branch `main`. Phase 1 = 1 commit (6356766); Phase 2: mỗi bước một commit (Conventional Commits) — 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 2.6 (commit cuối của Phase 2)
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
 
@@ -21,7 +20,7 @@
 | D5 | Mọi network call đi qua background service worker; API key chỉ nằm trong `.env` của backend |
 | D6 | Không PostgreSQL / tài khoản trong MVP; dùng `chrome.storage` + IndexedDB |
 
-Quyết định phát sinh trong Phase 1:
+Quyết định phát sinh trong Phase 1–2:
 
 | ID | Quyết định | Lý do |
 |---|---|---|
@@ -32,6 +31,8 @@ Quyết định phát sinh trong Phase 1:
 | D11 | Zustand chỉ dùng từ 2.4 (store `src/stores/imageSelection.ts`) | State chọn ảnh được đọc/ghi từ cả code DOM thuần (pickMode) lẫn React |
 | D12 | Chế độ chọn ảnh là chế độ BẬT/TẮT (nút + Esc), không luôn bật | Luôn chặn click trên ảnh sẽ phá link "trang sau" của web truyện |
 | D13 | Tô viền bằng overlay `position: fixed` trong Shadow DOM, không sửa style `<img>` | Giữ nguyên DOM trang; `clip-path` theo khung cuộn cha |
+| D14 | Phân loại `pixelAccess` (readable/tainted) theo đúng luật CORS của trình duyệt, KHÔNG thử canvas khi quét | Luật là tất định (cùng origin, hoặc có crossorigin + đã tải ⇒ đọc được); thử canvas cho 300 ảnh tốn thời gian. Đã đối chiếu 4/4 với `getImageData` thật |
+| D15 | Server trang test = `test-pages/serve.py` (http.server + `Access-Control-Allow-Origin: *`) | Cần để test ảnh cross-origin có CORS (case 9) |
 
 ## Phiên bản (lock thực tế)
 
@@ -89,11 +90,12 @@ mangalens-ai/
 │  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
 ├─ test-pages/
 │  ├─ hostile-css.html             # trang CSS xấu để test cách ly Shadow DOM
-│  ├─ images-basic.html            # 8 case phát hiện ảnh (nhỏ, ẩn, hỏng, lazy, cross-origin…)
+│  ├─ images-basic.html            # 9 case phát hiện ảnh (nhỏ, ẩn, hỏng, lazy, cross-origin tainted/CORS…)
 │  ├─ images-dynamic.html          # thêm/xoá/đổi ảnh, burst 10 ảnh, lazy kiểu data-src
 │  ├─ webtoon-long.html            # ?count=150|300, ?lazy=0 — webtoon dài để đo hiệu năng
 │  ├─ images-pick.html             # chọn ảnh: ảnh trong link, lớp phủ chống lưu, khung cuộn riêng
-│  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH tự vẽ, icon, avatar)
+│  ├─ serve.py                     # server tĩnh có CORS — `python test-pages/serve.py` (cổng 5500)
+│  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH, dải webtoon KO tự vẽ, icon, avatar)
 │  ├─ assets/                      # ảnh SVG test
 │  └─ fake-backend/health          # file JSON giả lập GET /health
 └─ extension/                      # WXT project (srcDir = src)
@@ -115,7 +117,7 @@ mangalens-ai/
    │  │     ├─ index.html, main.tsx, App.tsx
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
    │  ├─ background/               # activateTab.ts, healthCheck.ts
-   │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts
+   │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts, pixelAccess.ts
    │  ├─ features/image-selection/ # pickMode.ts, visibleRect.ts
    │  ├─ stores/                   # Zustand: imageSelection.ts (chọn ảnh), imageScan.ts (kết quả quét)
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
@@ -142,7 +144,7 @@ mangalens-ai/
 - Tailwind v4 + Shadow DOM: `@property` được `createShadowRootUi` tự tách ra gắn vào document; `rem` xử lý bằng theme px trong `content-ui.css`. Dùng class kích thước mới (text-2xl, rounded-2xl…) trong content UI → thêm biến px tương ứng.
 - Chrome chỉ đọc `suggested_key` khi cài lần đầu → phím tắt mới cần gỡ + load lại extension hoặc gán tay ở chrome://extensions/shortcuts.
 - Messaging: listener dùng `sendResponse` + `return true`. Handler không khớp → `return false` để context khác trả lời.
-- Content script chỉ inject vào frame chính (không iframe) → xem lại ở Phase 2 nếu trang truyện đặt ảnh trong iframe.
+- Content script chỉ inject vào frame chính (không iframe) → trang truyện đặt ảnh trong iframe chưa được hỗ trợ (xem lại khi gặp web thật).
 - Phase 7: cần `optional_host_permissions` để fetch ảnh gốc (xin quyền lúc runtime).
 - Icon extension vẫn là icon mặc định của template.
 - Scanner chưa thấy: ảnh nền CSS, `<canvas>` (một số reader chống tải ảnh vẽ bằng canvas), ảnh trong iframe hoặc shadow DOM của trang.
@@ -150,8 +152,9 @@ mangalens-ai/
 - Chế độ chọn: listener capture của TRANG gắn trên window trước MangaLens vẫn chạy trước (hiếm). Trang có `transform` trên `<body>` có thể làm lệch khung `position: fixed`.
 - Lựa chọn ảnh lưu trong store của content script → mất khi F5 trang (chưa lưu storage).
 - Test cross-origin không cần Internet: mở trang bằng `127.0.0.1:5500`, ảnh tải từ `localhost:5500` → khác origin.
-- Câu hỏi coordinate mapping (DPR/zoom/CSS scale) để dành tới Phase 3.
-- `D:\StudioCode\.claude\launch.json` có config `mangalens-popup-preview` (python http.server phục vụ `.output/chrome-mv3`) — chỉ dùng để Claude xem trước UI.
+- Câu hỏi coordinate mapping (DPR/zoom/CSS scale) → Phase 3.3.
+- Console Windows trên máy này dùng bảng mã cp950: script Python in tiếng Việt có dấu ra console sẽ crash → chỉ in ASCII (hoặc đặt `PYTHONIOENCODING=utf-8`).
+- `D:\StudioCode\.claude\launch.json`: `mangalens-popup-preview` (phục vụ `.output/chrome-mv3`, cổng 4173) và `mangalens-test-pages` (serve.py, cổng 5500, `autoPort: false` vì trang test cần đúng 5500) — chỉ dùng để Claude xem trước.
 
 ## Phase 2 — Phát hiện ảnh trên trang
 
@@ -162,7 +165,32 @@ mangalens-ai/
 | 2.3 ✅ | `imageRegistry.ts` (id ↔ element qua WeakMap + WeakRef); `trackVisibility.ts` dùng IntersectionObserver (không nghe `scroll`) → panel "Đang thấy: #…"; bỏ trường `isInViewport` (chỉ đúng lúc quét); panel hiện thời gian quét last/TB/max; `console.table` giới hạn 50 dòng; trang `webtoon-long.html` (?count, ?lazy) + 4 dải SVG tiếng Hàn. Đo trong preview: quét 300 ảnh TB 5.4 ms, max 8.2 ms (< 1 frame 16 ms) |
 | 2.4 ✅ | Store Zustand `imageSelection` (isPicking, hoveredId, selectedIds theo thứ tự, detectedIds); `features/image-selection/pickMode.ts`: hit-test bằng `elementsFromPoint` (xuyên lớp phủ chống lưu), listener capture trên window chặn pointerdown/mousedown/mouseup/click/dragstart khi trúng ảnh, Esc thoát; `peekImageId` (không cấp id cho ảnh chuột lướt qua); `ImageHighlights` + `useLayoutTick` (vẽ lại khi scroll/resize, 1 lần/frame) + `visibleRect.ts` (clip-path theo khung cuộn); panel: nút Chọn ảnh / Dừng, số ảnh đã chọn, Bỏ chọn tất cả; trang test `images-pick.html` |
 | 2.5 ✅ | Message `content:getImageStats` (popup → content TRỰC TIẾP qua `tabs.sendMessage`, không qua background) trả `PageImageStats` {panelOpen, detected, skipped, selected, visible, isPicking}; panel đóng → quét 1 lần tại chỗ, visible = null; kết quả quét chuyển từ React state sang store Zustand `stores/imageScan.ts` (đọc được ngoài React); popup: thẻ "Trang hiện tại" (3 ô số + ↻) và nhãn nút kích hoạt đổi theo trạng thái (Kích hoạt / Mở lại panel / Xem panel trên trang) |
-| 2.6 | Ghi nhận ảnh cross-origin (chỉ để biết; MVP vẫn chụp bằng captureVisibleTab) |
+| 2.6 ✅ | `features/image-detection/pixelAccess.ts`: `isCrossOriginUrl`, `getPixelAccess` → trường `pixelAccess` trong `DetectedImage`; panel: "N ảnh từ domain khác · M khoá pixel (vẫn dịch được nhờ chụp màn hình)"; console có cột `pixel`; `test-pages/serve.py` (CORS) + case 9 (crossorigin="anonymous") trong `images-basic.html`; print của serve.py chỉ dùng ASCII (console cp950 crash với tiếng Việt) |
+
+### Tổng kết Phase 2
+
+**Kết quả:** khi kích hoạt, MangaLens biết trang có những ảnh truyện nào (lọc icon/avatar/ảnh ẩn/ảnh giữ chỗ), tự cập nhật khi trang thêm/đổi ảnh hoặc lazy-load, biết ảnh nào đang trên màn hình, cho user chọn ảnh bằng chuột (không phá link của trang), báo số liệu lên popup và biết ảnh nào bị khoá pixel. Chưa chụp/OCR/dịch.
+
+**Luồng dữ liệu trong content script:**
+```
+watchImages (MutationObserver + load/error + resize, debounce 200 / maxWait 1000)
+   └─► scanImages() ──► stores/imageScan (result, info, stats)  ──► ScanSummary, content:getImageStats
+            │      └──► stores/imageSelection.setDetected(ids)   ──► pickMode, ImageHighlights
+            └─► trackVisibility.sync(ids) (IntersectionObserver) ──► imageScan.visibleIds
+```
+
+**Số liệu đã đo (preview):** quét 300 ảnh TB 5.4 ms / max 8.2 ms; 20 tín hiệu DOM liên tiếp → 1 lần quét; pixelAccess khớp 4/4 với thử canvas thật.
+
+## Kế hoạch Phase 3 — Khoanh vùng trên ảnh (dự kiến, chờ user xác nhận)
+
+| Bước | Nội dung |
+|---|---|
+| 3.1 | Chế độ khoanh vùng: kéo chuột trên ảnh truyện → vẽ hình chữ nhật (overlay Shadow DOM), Esc huỷ; dùng lại hit-test của pickMode |
+| 3.2 | Handle resize (8 điểm) + kéo để di chuyển vùng; giới hạn vùng trong khung ảnh |
+| 3.3 | Hệ toạ độ: lưu vùng theo toạ độ **tương đối ảnh** (0–1) để vùng bám ảnh khi cuộn/zoom; đổi sang CSS px (màn hình), device px (cho captureVisibleTab, nhân `devicePixelRatio` — đã gồm browser zoom) và natural px (cho Phase 7); xử lý `object-fit` |
+| 3.4 | Message `bg:captureRegion`: background gọi `captureVisibleTab`, cắt vùng bằng `OffscreenCanvas` + `createImageBitmap`; vùng phải nằm trong viewport (cuộn vào nếu cần) |
+| 3.5 | Hiện ảnh vùng đã cắt trong panel (xem trước) + tải xuống để kiểm tra độ chính xác |
+| 3.6 | Nhiều vùng, xoá từng vùng / xoá hết, phím tắt; test ở zoom 100/125/150% và DPR khác nhau |
 
 ## Tiếp tục trong cuộc hội thoại mới
 

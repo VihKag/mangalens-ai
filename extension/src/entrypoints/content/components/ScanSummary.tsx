@@ -48,6 +48,7 @@ export function ScanSummary({ onRescan }: ScanSummaryProps) {
     .map((reason) => `${counts[reason]} ${SKIP_REASON_LABEL[reason]}`)
     .join(', ');
   const crossOriginCount = result.images.filter((image) => image.isCrossOrigin).length;
+  const taintedCount = result.images.filter((image) => image.pixelAccess === 'tainted').length;
   const triggerText = info?.triggers.map((trigger) => SCAN_TRIGGER_LABEL[trigger]).join(', ');
 
   // Số thứ tự (1-based, theo thứ tự trong trang) của các ảnh đang nhìn thấy.
@@ -83,7 +84,12 @@ export function ScanSummary({ onRescan }: ScanSummaryProps) {
           Bỏ qua {result.skipped.length}
           {reasonText && ` (${reasonText})`}
         </li>
-        {crossOriginCount > 0 && <li>{crossOriginCount} ảnh từ domain khác (cross-origin)</li>}
+        {crossOriginCount > 0 && (
+          <li>
+            {crossOriginCount} ảnh từ domain khác
+            {taintedCount > 0 && ` · ${taintedCount} khoá pixel (vẫn dịch được nhờ chụp màn hình)`}
+          </li>
+        )}
         {info && (
           <li>
             Tự động · lần quét #{info.scanCount}

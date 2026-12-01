@@ -45,10 +45,13 @@
     <!--
       Mở trang này bằng http://127.0.0.1:5500/images-basic.html
       (KHÔNG dùng localhost — case 5 cố tình tải ảnh từ localhost để tạo cross-origin).
+      Chạy server bằng: python test-pages/serve.py  (có header CORS — cần cho case 9)
       Kết quả mong đợi khi vừa mở, chưa cuộn:
-        3 ảnh truyện (case 3, 4, 5) — bỏ qua 5: 2 quá nhỏ, 1 bị ẩn, 1 lỗi tải, 1 chưa tải xong
-      Cuộn xuống cuối trang rồi "Quét lại":
-        4 ảnh truyện (thêm case 8) — bỏ qua 4
+        4 ảnh truyện (case 3, 4, 5, 9) — bỏ qua 5: 2 quá nhỏ, 1 bị ẩn, 1 lỗi tải, 1 chưa tải xong
+        2 ảnh khác domain: case 5 bị khoá pixel (tainted), case 9 đọc được (CORS)
+      Cuộn xuống cuối trang:
+        5 ảnh truyện (thêm case 8) — bỏ qua 4
+      (Nếu dùng `python -m http.server` thay cho serve.py: case 9 thành "lỗi tải".)
     -->
     <header>
       <img src="assets/icon.svg" width="32" height="32" alt="logo" />
@@ -75,8 +78,19 @@
 
     <section class="case">
       <h2>Case 5 — Trang tiếng Trung tải từ localhost (khác origin 127.0.0.1)</h2>
-      <p class="expect">Mong đợi: ảnh truyện, cross_origin = true</p>
+      <p class="expect">Mong đợi: ảnh truyện, cross_origin = true, pixel = tainted (canvas bị khoá)</p>
       <img src="http://localhost:5500/assets/page-zh.svg" style="width: 500px" alt="page zh" />
+    </section>
+
+    <section class="case">
+      <h2>Case 9 — Ảnh khác origin, có crossorigin="anonymous" + server trả CORS</h2>
+      <p class="expect">Mong đợi: ảnh truyện, cross_origin = true, pixel = readable (đọc được bằng canvas)</p>
+      <img
+        crossorigin="anonymous"
+        src="http://localhost:5500/assets/page-ko.svg?cors=1"
+        style="width: 400px"
+        alt="page ko cors"
+      />
     </section>
 
     <section class="case">

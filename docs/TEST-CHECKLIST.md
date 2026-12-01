@@ -12,9 +12,9 @@
    ```
    Kết quả: `tsc` không báo lỗi, build `✔ Finished`.
 2. `chrome://extensions` → Remove MangaLens AI (nếu có) → **Load unpacked** → `extension\.output\chrome-mv3`.
-3. Terminal A — trang test:
+3. Terminal A — trang test (server có CORS, từ Phase 2.6):
    ```powershell
-   python -m http.server 5500 --bind 127.0.0.1 -d D:\StudioCode\mangalens-ai\test-pages
+   python D:\StudioCode\mangalens-ai\test-pages\serve.py
    ```
 4. Terminal B — backend giả (bật/tắt theo từng bước):
    ```powershell
@@ -69,9 +69,9 @@ Mở `http://127.0.0.1:5500/hostile-css.html`.
 Mở `http://127.0.0.1:5500/images-basic.html` (đúng **127.0.0.1**, không dùng localhost), KHÔNG cuộn.
 
 ### F. Image scanner (2.1)
-- [ ] F1. Alt+Shift+L → panel: **3 ảnh truyện**, "Bỏ qua 5 (2 quá nhỏ, 1 bị ẩn, 1 lỗi tải, 1 chưa tải xong)", "1 ảnh từ domain khác".
+- [ ] F1. Alt+Shift+L → panel: **4 ảnh truyện**, "Bỏ qua 5 (2 quá nhỏ, 1 bị ẩn, 1 lỗi tải, 1 chưa tải xong)", "2 ảnh từ domain khác · 1 khoá pixel". (Dùng `python -m http.server` thay serve.py → 3 ảnh, case 9 "lỗi tải".)
 - [ ] F2. F12 → Console → mở nhóm `[MangaLens] Quét ảnh…`: bảng có img-? với page-ja scale **2**, page-ko scale **1**, page-zh `cross_origin: true`.
-- [ ] F3. Cuộn xuống cuối trang (tới Case 8) → panel **tự** cập nhật (từ 2.2) thành **4 ảnh truyện**, bỏ qua 4 (không còn "chưa tải xong"); page-small scale **0.5**.
+- [ ] F3. Cuộn xuống cuối trang (tới Case 8) → panel **tự** cập nhật (từ 2.2) thành **5 ảnh truyện**, bỏ qua 4 (không còn "chưa tải xong"); page-small scale **0.5**.
 - [ ] F4. Bấm "Quét lại" nhiều lần → id của cùng một ảnh không đổi (vd. page-ja luôn là cùng img-N).
 - [ ] F5. Trên một trang thật nhiều ảnh → panel đếm được ảnh lớn, bỏ qua icon/avatar; thời gian quét < 50 ms.
 
@@ -109,10 +109,17 @@ Mở `http://127.0.0.1:5500/images-pick.html`, Alt+Shift+L. Thanh đen trên cù
 
 ### J. Popup hiển thị số ảnh (2.5)
 - [ ] J1. Mở `http://127.0.0.1:5500/images-basic.html` (F5 trước), mở popup → thẻ "Trang hiện tại": "MangaLens chưa chạy trên trang này…", nút "Kích hoạt trên trang này".
-- [ ] J2. Kích hoạt (Alt+Shift+L), mở lại popup → 3 ô: **3** ảnh truyện · **0** đã chọn · "đang thấy" là một số; dòng dưới "Panel đang mở · bỏ qua 5 ảnh"; nút thành "Xem panel trên trang".
+- [ ] J2. Kích hoạt (Alt+Shift+L), mở lại popup → 3 ô: **4** ảnh truyện · **0** đã chọn · "đang thấy" là một số; dòng dưới "Panel đang mở · bỏ qua 5 ảnh"; nút thành "Xem panel trên trang".
 - [ ] J3. Bật "Chọn ảnh" trên panel, chọn 2 ảnh, mở popup → **2** đã chọn, "đang ở chế độ chọn ảnh". (Mở popup sẽ làm trang mất focus — bình thường.)
 - [ ] J4. Đóng panel ✕, mở popup → "Panel đang đóng · số liệu vừa quét lại", "đang thấy" = **—**, đã chọn vẫn **2**; nút thành "Mở lại panel" → bấm → panel hiện lại.
 - [ ] J5. Trên `chrome://extensions` mở popup → "MangaLens chưa chạy trên trang này".
+
+### K. Ảnh cross-origin (2.6)
+- [ ] K1. Chạy `python D:\StudioCode\mangalens-ai\test-pages\serve.py` → dòng `Serving … (CORS: *)`, không lỗi Unicode.
+- [ ] K2. `images-basic.html`: Case 9 hiện ảnh (không vỡ). Panel: "2 ảnh từ domain khác · 1 khoá pixel (vẫn dịch được nhờ chụp màn hình)".
+- [ ] K3. Console → bảng quét có cột `pixel`: page-zh (case 5) = **tainted**, page-ko?cors=1 (case 9) = **readable**, ảnh cùng origin = readable.
+- [ ] K4. (Tuỳ chọn, để hiểu "tainted") Console của trang, gõ:
+  `c=document.createElement('canvas');x=c.getContext('2d');x.drawImage(document.querySelector('img[alt="page zh"]'),0,0);x.getImageData(0,0,1,1)` → lỗi **SecurityError**; đổi `page zh` thành `page ko cors` → không lỗi.
 
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
