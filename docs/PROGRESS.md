@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 2 — Webpage Image Detection (Phase 1 hoàn tất + commit 6356766)
-- **Bước vừa xong:** 2.1 — Image scanner (user test OK, đã commit)
-- **Bước tiếp theo:** 2.2 — Ảnh động & lazy-load (tự quét lại)
+- **Bước vừa xong:** 2.2 — Ảnh động & lazy-load, tự quét lại (user test OK, đã commit)
+- **Bước tiếp theo:** 2.3 — Trang test webtoon dài + hiệu năng khi cuộn
 - **Git:** branch `main`, commit đầu tiên = toàn bộ Phase 1. Từ Phase 2: mỗi bước một commit (Conventional Commits)
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
@@ -86,6 +86,7 @@ mangalens-ai/
 ├─ test-pages/
 │  ├─ hostile-css.html             # trang CSS xấu để test cách ly Shadow DOM
 │  ├─ images-basic.html            # 8 case phát hiện ảnh (nhỏ, ẩn, hỏng, lazy, cross-origin…)
+│  ├─ images-dynamic.html          # thêm/xoá/đổi ảnh, burst 10 ảnh, lazy kiểu data-src
 │  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH tự vẽ, icon, avatar)
 │  ├─ assets/                      # ảnh SVG test
 │  └─ fake-backend/health          # file JSON giả lập GET /health
@@ -95,7 +96,8 @@ mangalens-ai/
    │  │  ├─ background.ts          # đăng ký handler bg:* + phím tắt activate-page
    │  │  ├─ content/               # inject theo yêu cầu (registration: runtime)
    │  │  │  ├─ index.tsx           # createShadowRootUi + handler content:ping/show
-   │  │  │  ├─ ContentApp.tsx      # panel góc phải dưới (quét ảnh khi mở)
+   │  │  │  ├─ ContentApp.tsx      # panel góc phải dưới
+   │  │  │  ├─ useImageScan.ts     # bật/tắt watchImages theo vòng đời panel
    │  │  │  └─ components/ScanSummary.tsx
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts
@@ -104,11 +106,11 @@ mangalens-ai/
    │  │     ├─ index.html, main.tsx, App.tsx
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
    │  ├─ background/               # activateTab.ts, healthCheck.ts
-   │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageId.ts
+   │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageId.ts, watchImages.ts
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
    │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
    │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
-   │  ├─ lib/                      # backendUrl.ts, contentScript.ts
+   │  ├─ lib/                      # backendUrl.ts, contentScript.ts, scheduler.ts
    │  ├─ storage/settings.ts       # storage items + resetAllSettings
    │  ├─ types/                    # settings.ts, backend.ts (không gọi Chrome API)
    │  └─ assets/styles/            # tokens.css, tailwind.css (trang), content-ui.css (Shadow DOM, px)
@@ -133,6 +135,7 @@ mangalens-ai/
 - Phase 7: cần `optional_host_permissions` để fetch ảnh gốc (xin quyền lúc runtime).
 - Icon extension vẫn là icon mặc định của template.
 - Scanner chưa thấy: ảnh nền CSS, `<canvas>` (một số reader chống tải ảnh vẽ bằng canvas), ảnh trong iframe hoặc shadow DOM của trang.
+- `isInViewport` chỉ đúng tại thời điểm quét (không quét lại khi cuộn) — xem lại ở 2.3.
 - Test cross-origin không cần Internet: mở trang bằng `127.0.0.1:5500`, ảnh tải từ `localhost:5500` → khác origin.
 - Câu hỏi coordinate mapping (DPR/zoom/CSS scale) để dành tới Phase 3.
 - `D:\StudioCode\.claude\launch.json` có config `mangalens-popup-preview` (python http.server phục vụ `.output/chrome-mv3`) — chỉ dùng để Claude xem trước UI.
@@ -142,7 +145,7 @@ mangalens-ai/
 | Bước | Nội dung |
 |---|---|
 | 2.1 ✅ | Image scanner `src/features/image-detection/` (`scanImages`, `getImageId` bằng WeakMap, ngưỡng `IMAGE_FILTER` minSide 100 / area 40 000 px²); lý do loại: not-loaded / broken / hidden (`checkVisibility`) / too-small; panel hiện số ảnh + nút Quét lại + `console.table`; trang test `test-pages/images-basic.html` + ảnh SVG tự sinh (`generate_assets.py`) |
-| 2.2 | Ảnh động & lazy-load: `MutationObserver` (ảnh mới, `src`/`srcset` đổi) + sự kiện `load` |
+| 2.2 ✅ | `watchImages` tự quét lại: `MutationObserver` (thêm/xoá `<img>`, đổi `src`/`srcset`), `load`/`error` ở pha capture, `resize`; gộp tín hiệu bằng `lib/scheduler.ts` (debounce 200 ms + maxWait 1000 ms); watcher chạy khi panel mở, dừng khi đóng; lý do loại mới `placeholder` (file gốc < 50 px bị kéo giãn — GIF 1×1 của lazy-load); panel hiện số lần quét + nguyên nhân; trang test `images-dynamic.html` |
 | 2.3 | Trang test webtoon dài (ảnh placeholder tự sinh) + hiệu năng khi cuộn |
 | 2.4 | Hover highlight + click chọn ảnh (overlay trong Shadow DOM); cân nhắc đưa Zustand vào |
 | 2.5 | Message `content:getImages` → popup hiển thị số ảnh phát hiện |

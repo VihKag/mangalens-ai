@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MangaLens test — Ảnh động & lazy-load</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 0 16px 16px;
+        background: #f1f5f9;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 10px 0;
+        background: #f1f5f9;
+        border-bottom: 1px solid #cbd5e1;
+      }
+      .toolbar button {
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      #log {
+        font-size: 13px;
+        color: #475569;
+        margin: 6px 0 0;
+        width: 100%;
+      }
+      #pages img {
+        display: block;
+        width: 400px;
+        margin: 12px 0;
+      }
+      .spacer {
+        height: 3000px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #94a3b8;
+      }
+      .lazy {
+        display: block;
+        width: 400px;
+        height: 600px;
+        margin: 12px 0;
+        background: #e2e8f0;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Mở bằng http://127.0.0.1:5500/images-dynamic.html rồi kích hoạt MangaLens (Alt+Shift+L).
+      Lúc đầu: 2 ảnh truyện, bỏ qua 3 (ảnh giữ chỗ).
+    -->
+    <div class="toolbar">
+      <button type="button" id="add">+ Thêm 1 trang</button>
+      <button type="button" id="remove">− Xoá trang cuối</button>
+      <button type="button" id="swap">⇄ Đổi src trang đầu</button>
+      <button type="button" id="burst">⚡ Thêm 10 trang (mỗi 100ms)</button>
+      <p id="log">Trang có sẵn 2 ảnh + 3 ảnh lazy kiểu data-src ở cuối trang.</p>
+    </div>
+
+    <div id="pages">
+      <img src="assets/page-ja.svg" alt="page 1" />
+      <img src="assets/page-ko.svg" alt="page 2" />
+    </div>
+
+    <div class="spacer">↓ cuộn xuống: 3 ảnh lazy kiểu data-src (JS của trang tự đổi src khi ảnh vào màn hình) ↓</div>
+
+    <!-- Ảnh giữ chỗ GIF 1×1 trong suốt, ảnh thật nằm trong data-src — kiểu nhiều web truyện hay dùng. -->
+    <img
+      class="lazy"
+      src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+      data-src="assets/page-zh.svg?lazy=1"
+      alt="lazy 1"
+    />
+    <img
+      class="lazy"
+      src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+      data-src="assets/page-ja.svg?lazy=2"
+      alt="lazy 2"
+    />
+    <img
+      class="lazy"
+      src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+      data-src="assets/page-ko.svg?lazy=3"
+      alt="lazy 3"
+    />
+
+    <script>
+      // ---- JS của "trang web" (không phải MangaLens) ----
+      const pages = document.getElementById('pages');
+      const log = document.getElementById('log');
+      const sources = ['assets/page-ja.svg', 'assets/page-ko.svg', 'assets/page-zh.svg'];
+      let added = 0;
+
+      function addPage() {
+        added += 1;
+        const img = document.createElement('img');
+        // ?n=… để mỗi ảnh là một URL riêng (trình duyệt không dùng lại cache ngay lập tức)
+        img.src = `${sources[added % sources.length]}?n=${added}`;
+        img.alt = `added ${added}`;
+        pages.append(img);
+      }
+
+      document.getElementById('add').onclick = () => {
+        addPage();
+        log.textContent = `Đã thêm trang (tổng thêm: ${added}).`;
+      };
+      document.getElementById('remove').onclick = () => {
+        pages.lastElementChild?.remove();
+        log.textContent = 'Đã xoá trang cuối.';
+      };
+      document.getElementById('swap').onclick = () => {
+        const first = pages.querySelector('img');
+        if (!first) return;
+        first.src = first.src.includes('page-zh') ? 'assets/page-ja.svg' : 'assets/page-zh.svg';
+        log.textContent = `Trang đầu giờ là ${first.src.split('/').pop()}.`;
+      };
+      document.getElementById('burst').onclick = () => {
+        let count = 0;
+        const timer = setInterval(() => {
+          addPage();
+          count += 1;
+          log.textContent = `Đang thêm liên tục… ${count}/10`;
+          if (count === 10) clearInterval(timer);
+        }, 100);
+      };
+
+      // Lazy-load kiểu data-src → src khi ảnh vào màn hình.
+      const io = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const img = entry.target;
+          img.src = img.dataset.src;
+          io.unobserve(img);
+        }
+      });
+      document.querySelectorAll('img.lazy').forEach((img) => io.observe(img));
+    </script>
+  </body>
+</html>

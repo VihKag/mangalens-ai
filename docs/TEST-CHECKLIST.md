@@ -71,9 +71,20 @@ Mở `http://127.0.0.1:5500/images-basic.html` (đúng **127.0.0.1**, không dù
 ### F. Image scanner (2.1)
 - [ ] F1. Alt+Shift+L → panel: **3 ảnh truyện**, "Bỏ qua 5 (2 quá nhỏ, 1 bị ẩn, 1 lỗi tải, 1 chưa tải xong)", "1 ảnh từ domain khác".
 - [ ] F2. F12 → Console → mở nhóm `[MangaLens] Quét ảnh…`: bảng có img-? với page-ja scale **2**, page-ko scale **1**, page-zh `cross_origin: true`.
-- [ ] F3. Cuộn xuống cuối trang (tới Case 8) → "↻ Quét lại" → **4 ảnh truyện**, bỏ qua 4 (không còn "chưa tải xong"); page-small scale **0.5**.
+- [ ] F3. Cuộn xuống cuối trang (tới Case 8) → panel **tự** cập nhật (từ 2.2) thành **4 ảnh truyện**, bỏ qua 4 (không còn "chưa tải xong"); page-small scale **0.5**.
 - [ ] F4. Bấm "Quét lại" nhiều lần → id của cùng một ảnh không đổi (vd. page-ja luôn là cùng img-N).
 - [ ] F5. Trên một trang thật nhiều ảnh → panel đếm được ảnh lớn, bỏ qua icon/avatar; thời gian quét < 50 ms.
+
+### G. Tự quét lại (2.2)
+Mở `http://127.0.0.1:5500/images-dynamic.html`, KHÔNG cuộn, Alt+Shift+L.
+- [ ] G1. Panel: **2 ảnh truyện**, "Bỏ qua 3 (3 ảnh giữ chỗ)", "lần quét #1 · do mở panel".
+- [ ] G2. "+ Thêm 1 trang" → < 1 giây sau panel thành **3**, lần quét tăng 1, lý do "trang thêm/đổi ảnh, ảnh tải xong".
+- [ ] G3. "− Xoá trang cuối" → về **2**.
+- [ ] G4. "⇄ Đổi src trang đầu" → vẫn 2, lần quét tăng 1 (Console: src trang đầu đổi sang page-zh).
+- [ ] G5. "⚡ Thêm 10 trang" → panel thành **12**, nhưng số lần quét chỉ tăng **1–3** (không phải 10–20).
+- [ ] G6. Cuộn xuống cuối trang → 3 ảnh lazy hiện ra → panel tự thành **15**, "Bỏ qua 0".
+- [ ] G7. Kéo đổi kích thước cửa sổ Chrome → lần quét tăng, lý do "đổi kích thước cửa sổ".
+- [ ] G8. Bấm ✕ đóng panel → bấm "+ Thêm 1 trang" vài lần → Console KHÔNG có dòng `[MangaLens] Quét ảnh` mới.
 
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |

@@ -8,7 +8,7 @@
  *  - ảnh nền CSS (background-image), <canvas>, ảnh trong iframe / shadow DOM của trang
  */
 import { getImageId } from './imageId';
-import { IMAGE_FILTER, type DetectedImage, type ScanResult, type SkipReason } from './types';
+import { IMAGE_FILTER, type DetectedImage, type ScanInfo, type ScanResult, type SkipReason } from './types';
 
 /** Phân loại một <img>. Trả về lý do bị loại, hoặc null nếu là ảnh truyện. */
 function classify(img: HTMLImageElement, rect: DOMRect): SkipReason | null {
@@ -26,6 +26,11 @@ function classify(img: HTMLImageElement, rect: DOMRect): SkipReason | null {
   if (shortSide < IMAGE_FILTER.minRenderedSide || rect.width * rect.height < IMAGE_FILTER.minRenderedArea) {
     return 'too-small';
   }
+
+  // Hiển thị lớn nhưng file gốc rất nhỏ (vd. GIF 1×1 bị kéo giãn) → ảnh giữ chỗ
+  // của lazy-load. Kiểm tra SAU "too-small" để icon nhỏ thật vẫn được gọi là "quá nhỏ".
+  if (Math.min(img.naturalWidth, img.naturalHeight) < IMAGE_FILTER.minNaturalSide) return 'placeholder';
+
   return null;
 }
 
@@ -76,9 +81,10 @@ export function scanImages(root: ParentNode = document): ScanResult {
 }
 
 /** In kết quả ra Console dạng bảng — tiện kiểm tra khi phát triển. */
-export function logScanResult(result: ScanResult): void {
+export function logScanResult(result: ScanResult, info?: ScanInfo): void {
+  const prefix = info ? `#${info.scanCount} (${info.triggers.join(', ')}) ` : '';
   console.groupCollapsed(
-    `[MangaLens] Quét ảnh: ${result.images.length} ảnh truyện, ${result.skipped.length} bị loại (${result.durationMs} ms)`,
+    `[MangaLens] Quét ảnh ${prefix}: ${result.images.length} ảnh truyện, ${result.skipped.length} bị loại (${result.durationMs} ms)`,
   );
   console.table(
     result.images.map((image) => ({

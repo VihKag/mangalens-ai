@@ -1,7 +1,14 @@
-import { SKIP_REASON_LABEL, type ScanResult, type SkipReason } from '@/features/image-detection/types';
+import {
+  SCAN_TRIGGER_LABEL,
+  SKIP_REASON_LABEL,
+  type ScanInfo,
+  type ScanResult,
+  type SkipReason,
+} from '@/features/image-detection/types';
 
 interface ScanSummaryProps {
   result: ScanResult | null;
+  info: ScanInfo | null;
   onRescan: () => void;
 }
 
@@ -15,7 +22,7 @@ function countByReason(result: ScanResult): Partial<Record<SkipReason, number>> 
 }
 
 /** Tóm tắt kết quả quét ảnh trong panel. */
-export function ScanSummary({ result, onRescan }: ScanSummaryProps) {
+export function ScanSummary({ result, info, onRescan }: ScanSummaryProps) {
   if (result === null) {
     return <p className="mt-3 text-xs text-slate-500">Đang quét ảnh…</p>;
   }
@@ -25,6 +32,7 @@ export function ScanSummary({ result, onRescan }: ScanSummaryProps) {
     .map((reason) => `${counts[reason]} ${SKIP_REASON_LABEL[reason]}`)
     .join(', ');
   const crossOriginCount = result.images.filter((image) => image.isCrossOrigin).length;
+  const triggerText = info?.triggers.map((trigger) => SCAN_TRIGGER_LABEL[trigger]).join(', ');
 
   return (
     <div className="mt-3 rounded-lg border border-slate-200 p-3">
@@ -48,9 +56,13 @@ export function ScanSummary({ result, onRescan }: ScanSummaryProps) {
           {reasonText && ` (${reasonText})`}
         </li>
         {crossOriginCount > 0 && <li>{crossOriginCount} ảnh từ domain khác (cross-origin)</li>}
-        <li>
-          {result.durationMs} ms · chi tiết: F12 → Console
-        </li>
+        {info && (
+          <li>
+            Tự động · lần quét #{info.scanCount}
+            {triggerText && ` · do ${triggerText}`}
+          </li>
+        )}
+        <li>{result.durationMs} ms · chi tiết: F12 → Console</li>
       </ul>
     </div>
   );
