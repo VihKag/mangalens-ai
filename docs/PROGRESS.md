@@ -7,7 +7,7 @@
 
 - **Phase:** 3 — Region Selection → **HOÀN TẤT** (2026-12-01). Bước 3.6 do Claude tự duyệt theo yêu cầu của user ("duyệt nếu test đúng")
 - **Bước tiếp theo:** Phase 4.1 — Backend Python: venv 3.12 + FastAPI `/health` (chờ user xác nhận bắt đầu Phase 4)
-- **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, (3.6)
+- **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
 
 ## Quyết định kiến trúc (đã xác nhận 2026-12-01)
