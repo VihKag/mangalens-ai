@@ -14,6 +14,7 @@ export type ShortcutAction =
   | { type: 'capture-all' }
   | { type: 'ocr-all' }
   | { type: 'translate-all' }
+  | { type: 'toggle-translations' }
   | { type: 'delete-active' }
   | { type: 'nudge'; dx: number; dy: number };
 
@@ -53,6 +54,7 @@ export function matchShortcut(input: KeyInput, context: ShortcutContext): Shortc
     if (input.code === 'KeyC') return { type: 'capture-all' };
     if (input.code === 'KeyO') return { type: 'ocr-all' };
     if (input.code === 'KeyT') return { type: 'translate-all' };
+    if (input.code === 'KeyH') return { type: 'toggle-translations' };
     return null;
   }
   if (input.altKey) return null;

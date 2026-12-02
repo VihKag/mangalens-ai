@@ -1,21 +1,32 @@
-import { getImageElement } from '@/features/image-detection/imageRegistry';
-import { RESIZE_HANDLES, type ResizeHandle } from '@/features/region-selection/geometry';
-import { getVisibleBox } from '@/features/image-selection/visibleRect';
-import { useRegions, type Region } from '@/stores/regions';
+import { getImageElement } from "@/features/image-detection/imageRegistry";
+import {
+  RESIZE_HANDLES,
+  type ResizeHandle,
+} from "@/features/region-selection/geometry";
+import { getVisibleBox } from "@/features/image-selection/visibleRect";
+import { useRegions, type Region } from "@/stores/regions";
+import { useTranslation } from "@/stores/translation";
 
-import { useLayoutTick } from '../useLayoutTick';
-import { useRegionDrag } from '../useRegionDrag';
+import { useLayoutTick } from "../useLayoutTick";
+import { useRegionDrag } from "../useRegionDrag";
+import { useShownTranslations } from "../useShownTranslations";
 
 /** Vị trí + con trỏ chuột của từng điểm nắm (điểm nắm 12×12 px, tâm nằm trên cạnh). */
-const HANDLE_STYLE: Record<ResizeHandle, { className: string; cursor: string }> = {
-  nw: { className: '-top-1.5 -left-1.5', cursor: 'nwse-resize' },
-  n: { className: '-top-1.5 left-1/2 -translate-x-1/2', cursor: 'ns-resize' },
-  ne: { className: '-top-1.5 -right-1.5', cursor: 'nesw-resize' },
-  e: { className: 'top-1/2 -right-1.5 -translate-y-1/2', cursor: 'ew-resize' },
-  se: { className: '-right-1.5 -bottom-1.5', cursor: 'nwse-resize' },
-  s: { className: '-bottom-1.5 left-1/2 -translate-x-1/2', cursor: 'ns-resize' },
-  sw: { className: '-bottom-1.5 -left-1.5', cursor: 'nesw-resize' },
-  w: { className: 'top-1/2 -left-1.5 -translate-y-1/2', cursor: 'ew-resize' },
+const HANDLE_STYLE: Record<
+  ResizeHandle,
+  { className: string; cursor: string }
+> = {
+  nw: { className: "-top-1.5 -left-1.5", cursor: "nwse-resize" },
+  n: { className: "-top-1.5 left-1/2 -translate-x-1/2", cursor: "ns-resize" },
+  ne: { className: "-top-1.5 -right-1.5", cursor: "nesw-resize" },
+  e: { className: "top-1/2 -right-1.5 -translate-y-1/2", cursor: "ew-resize" },
+  se: { className: "-right-1.5 -bottom-1.5", cursor: "nwse-resize" },
+  s: {
+    className: "-bottom-1.5 left-1/2 -translate-x-1/2",
+    cursor: "ns-resize",
+  },
+  sw: { className: "-bottom-1.5 -left-1.5", cursor: "nesw-resize" },
+  w: { className: "top-1/2 -left-1.5 -translate-y-1/2", cursor: "ew-resize" },
 };
 
 interface RegionBoxProps {
@@ -54,7 +65,8 @@ function RegionBox({ region, order, isEditable, isActive }: RegionBoxProps) {
     bottom: Math.max(0, top + height - visible.bottom),
     left: Math.max(0, visible.left - left),
   };
-  const needsClip = clip.top > 0 || clip.right > 0 || clip.bottom > 0 || clip.left > 0;
+  const needsClip =
+    clip.top > 0 || clip.right > 0 || clip.bottom > 0 || clip.left > 0;
 
   const isDraft = order === null;
   const canEdit = isEditable && !isDraft;
@@ -62,21 +74,23 @@ function RegionBox({ region, order, isEditable, isActive }: RegionBoxProps) {
   return (
     <div
       aria-hidden="true"
-      {...(canEdit ? dragProps('move') : {})}
-      className={`fixed z-[2147483646] font-sans ${canEdit ? 'pointer-events-auto' : 'pointer-events-none'} ${
+      {...(canEdit ? dragProps("move") : {})}
+      className={`fixed z-[2147483646] font-sans ${canEdit ? "pointer-events-auto" : "pointer-events-none"} ${
         isDraft
-          ? 'border-2 border-dashed border-amber-500 bg-amber-400/15'
+          ? "border-2 border-dashed border-amber-500 bg-amber-400/15"
           : isActive
-            ? 'border-2 border-solid border-amber-600 bg-amber-400/20'
-            : 'border-2 border-solid border-amber-500 bg-amber-400/10'
+            ? "border-2 border-solid border-amber-600 bg-amber-400/20"
+            : "border-2 border-solid border-amber-500 bg-amber-400/10"
       }`}
       style={{
         left,
         top,
         width,
         height,
-        cursor: canEdit ? 'move' : undefined,
-        clipPath: needsClip ? `inset(${clip.top}px ${clip.right}px ${clip.bottom}px ${clip.left}px)` : undefined,
+        cursor: canEdit ? "move" : undefined,
+        clipPath: needsClip
+          ? `inset(${clip.top}px ${clip.right}px ${clip.bottom}px ${clip.left}px)`
+          : undefined,
       }}
     >
       {order !== null && (
@@ -112,19 +126,36 @@ export function RegionOverlay() {
   const isDrawing = useRegions((state) => state.isDrawing);
   const activeRegionId = useRegions((state) => state.activeRegionId);
   useLayoutTick(regions.length > 0 || draft !== null);
+  // Phase 7: vùng đã có bản dịch đang hiện trên trang → ẩn khung vàng cho dễ đọc
+  // (vào chế độ khoanh vùng thì bản dịch ẩn, khung hiện lại để chỉnh).
+  const shown = useShownTranslations();
+  const overlayVisible = useTranslation((state) => state.overlayVisible);
+  const translatedIds = new Set(
+    !isDrawing && overlayVisible ? shown.map((item) => item.region.id) : [],
+  );
 
   return (
     <>
-      {regions.map((region, index) => (
+      {regions.map((region, index) =>
+        translatedIds.has(region.id) ? null : (
+          <RegionBox
+            key={region.id}
+            region={region}
+            order={index + 1}
+            isEditable={isDrawing}
+            isActive={isDrawing && region.id === activeRegionId}
+          />
+        ),
+      )}
+      {draft !== null && (
         <RegionBox
-          key={region.id}
-          region={region}
-          order={index + 1}
-          isEditable={isDrawing}
-          isActive={isDrawing && region.id === activeRegionId}
+          key={draft.id}
+          region={draft}
+          order={null}
+          isEditable={false}
+          isActive={false}
         />
-      ))}
-      {draft !== null && <RegionBox key={draft.id} region={draft} order={null} isEditable={false} isActive={false} />}
+      )}
     </>
   );
 }

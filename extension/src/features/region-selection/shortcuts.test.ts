@@ -34,6 +34,12 @@ describe('matchShortcut', () => {
     });
   });
 
+  it('Alt+Shift+H ẩn/hiện bản dịch trên trang', () => {
+    expect(matchShortcut(key({ code: 'KeyH', key: 'H', altKey: true, shiftKey: true }), idle)).toEqual({
+      type: 'toggle-translations',
+    });
+  });
+
   it('Ctrl / Cmd → luôn bỏ qua (để trình duyệt xử lý)', () => {
     expect(matchShortcut(key({ code: 'KeyC', key: 'c', ctrlKey: true }), editing)).toBeNull();
     expect(matchShortcut(key({ code: 'KeyR', key: 'r', altKey: true, shiftKey: true, metaKey: true }), idle)).toBeNull();

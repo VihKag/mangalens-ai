@@ -14,6 +14,7 @@ import { RegionControls } from './components/RegionControls';
 import { RegionOverlay } from './components/RegionOverlay';
 import { ScanSummary } from './components/ScanSummary';
 import { SelectionControls } from './components/SelectionControls';
+import { TranslationOverlay } from './components/TranslationOverlay';
 import { isOwnUi } from './constants';
 import { useImageScan } from './useImageScan';
 import { useRegionShortcuts } from './useRegionShortcuts';
@@ -27,6 +28,7 @@ interface ContentAppProps {
  * UI của MangaLens trên trang web, nằm trong Shadow DOM.
  * Phase 2.4: quét ảnh tự động + chế độ chọn ảnh (hover tô viền, click chọn).
  * Phase 3.1: chế độ khoanh vùng (kéo chuột trên ảnh).
+ * Phase 7: bản dịch vẽ lên trang (TranslationOverlay).
  */
 export function ContentApp({ onClose }: ContentAppProps) {
   // Content script cũng đọc được chrome.storage → dùng lại đúng hook của popup.
@@ -65,6 +67,7 @@ export function ContentApp({ onClose }: ContentAppProps) {
     <div className={isCapturing ? 'invisible' : undefined}>
       <ImageHighlights />
       <RegionOverlay />
+      <TranslationOverlay />
 
       <div
         role="dialog"

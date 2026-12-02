@@ -5,6 +5,7 @@ import { moveRegion } from '@/features/region-selection/geometry';
 import { matchShortcut, type ShortcutAction } from '@/features/region-selection/shortcuts';
 import { enterRegionMode } from '@/stores/interactionMode';
 import { useRegions } from '@/stores/regions';
+import { useTranslation } from '@/stores/translation';
 
 import { captureAllRegions } from './captureActions';
 import { ocrAllRegions } from './ocrActions';
@@ -34,6 +35,11 @@ function runAction(action: ShortcutAction): void {
     case 'translate-all':
       void translateAllRegions();
       return;
+    case 'toggle-translations': {
+      const translation = useTranslation.getState();
+      translation.setOverlayVisible(!translation.overlayVisible);
+      return;
+    }
     case 'delete-active':
       if (store.activeRegionId !== null) store.removeRegion(store.activeRegionId);
       return;
@@ -52,7 +58,7 @@ function runAction(action: ShortcutAction): void {
 /**
  * Phím tắt trong trang khi panel đang mở (Phase 3.6):
  *   Alt+Shift+R  bật/tắt khoanh vùng      Alt+Shift+C  chụp tất cả     Alt+Shift+O  đọc chữ tất cả
- *   Alt+Shift+T  dịch tất cả (Phase 6)
+ *   Alt+Shift+T  dịch tất cả (Phase 6)       Alt+Shift+H  ẩn/hiện bản dịch trên trang (Phase 7)
  *   Delete       xoá vùng đang chỉnh       ← ↑ → ↓      dịch vùng 1 px (Shift: 10 px)
  */
 export function useRegionShortcuts(): void {

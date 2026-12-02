@@ -31,7 +31,7 @@ export function isTranslationStyle(value: unknown): value is TranslationStyle {
   return typeof value === 'string' && (TRANSLATION_STYLES as readonly string[]).includes(value);
 }
 
-/** Cách hiển thị bản dịch. 'inImage' sẽ hoạt động từ Phase 7. */
+/** Cách hiển thị bản dịch trên trang (Phase 7). */
 export const DISPLAY_MODES = ['popup', 'inImage'] as const;
 
 export type DisplayMode = (typeof DISPLAY_MODES)[number];
@@ -41,13 +41,13 @@ export const DEFAULT_DISPLAY_MODE: DisplayMode = 'popup';
 export const DISPLAY_MODE_INFO: Record<DisplayMode, { label: string; hint: string; available: boolean }> = {
   popup: {
     label: 'Popup',
-    hint: 'Hiện bản gốc và bản dịch trong một khung nổi cạnh vùng đã chọn.',
+    hint: 'Hiện bản dịch trong một khung nổi ngay dưới vùng đã chọn, không che ảnh.',
     available: true,
   },
   inImage: {
     label: 'Trong ảnh',
-    hint: 'Vẽ bản dịch đè lên đúng vị trí chữ gốc (Phase 7).',
-    available: false,
+    hint: 'Vẽ bản dịch đè lên đúng chỗ chữ gốc (nền trắng, cỡ chữ tự co cho vừa).',
+    available: true,
   },
 };
 
