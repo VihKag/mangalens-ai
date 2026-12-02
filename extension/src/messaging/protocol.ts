@@ -82,7 +82,17 @@ export interface OcrLine {
   box: [number, number, number, number];
 }
 
-/** Đúng định dạng JSON mà backend trả ở POST /ocr (backend/app/api/ocr.py). */
+/** Một khối chữ = một bong bóng (Phase 9.1). `lines` = chỉ số vào `OcrResult.lines`, theo thứ tự đọc. */
+export interface OcrBlock {
+  box: [number, number, number, number];
+  lines: number[];
+  vertical: boolean;
+}
+
+/**
+ * Đúng định dạng JSON mà backend trả ở POST /ocr (backend/app/api/ocr.py).
+ * Từ Phase 9.1: `lines` đã theo thứ tự đọc, `text` = các khối cách nhau một dòng trống.
+ */
 export interface OcrResult {
   lang: SourceLang;
   engine: string;
@@ -90,6 +100,8 @@ export interface OcrResult {
   elapsedMs: number;
   image: { width: number; height: number };
   lines: OcrLine[];
+  /** Không có ở backend cũ (trước Phase 9.1). */
+  blocks?: OcrBlock[];
 }
 
 export interface OcrImageRequest {

@@ -72,6 +72,7 @@ def test_ocr_returns_camel_case_json(client: TestClient, fake: FakeEngine) -> No
         "elapsedMs": 12.3,
         "image": {"width": 60, "height": 40},
         "lines": [{"text": "おはよう！", "score": 0.9877, "box": [1, 2, 30, 40]}],
+        "blocks": [{"box": [1, 2, 30, 40], "lines": [0], "vertical": False}],
     }
     # Engine nhận ảnh BGR 3 kênh đúng kích thước (cao, rộng, 3) và đúng ngôn ngữ.
     assert fake.calls == [((40, 60, 3), "ja")]

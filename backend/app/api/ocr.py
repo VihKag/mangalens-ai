@@ -10,8 +10,12 @@ Request: BODY là chính file ảnh (bytes), header `Content-Type: image/png` (h
 Response (JSON, camelCase cho khớp code TypeScript):
   { "lang": "ja", "engine": "paddleocr", "text": "…", "elapsedMs": 850.2,
     "image": {"width": 200, "height": 260},
-    "lines": [ {"text": "おはよう！", "score": 0.98, "box": [93, 53, 135, 204]}, … ] }
+    "lines": [ {"text": "おはよう！", "score": 0.98, "box": [93, 53, 135, 204]}, … ],
+    "blocks": [ {"box": [55, 53, 135, 204], "lines": [0, 1], "vertical": true}, … ] }
   `box` = [x_min, y_min, x_max, y_max] theo pixel của ẢNH GỬI LÊN.
+  Phase 9.1: `lines` đã bỏ dòng rác và sắp theo THỨ TỰ ĐỌC; `blocks` = các bong bóng (chỉ số vào `lines`);
+  `text` = dòng trong khối cách nhau "
+", các khối cách nhau một dòng trống (app/ocr/layout.py).
 """
 
 from typing import Annotated
@@ -22,6 +26,7 @@ from pydantic.alias_generators import to_camel
 
 from app.api.image_body import IMAGE_BODY_OPENAPI, read_image_body
 from app.ocr.base import OcrEngine
+from app.ocr.layout import arrange, blocks_text
 from app.ocr.types import Lang
 from app.security import CLIENT_HEADER
 
@@ -44,6 +49,12 @@ class ImageSize(CamelModel):
     height: int
 
 
+class OcrBlockOut(CamelModel):
+    box: tuple[int, int, int, int]
+    lines: list[int]
+    vertical: bool
+
+
 class OcrResponse(CamelModel):
     lang: Lang
     engine: str
@@ -51,6 +62,7 @@ class OcrResponse(CamelModel):
     elapsed_ms: float
     image: ImageSize
     lines: list[OcrLineOut]
+    blocks: list[OcrBlockOut]
 
 
 def get_ocr_engine(request: Request) -> OcrEngine:
@@ -81,12 +93,14 @@ async def ocr(
 
     result = await run_in_threadpool(engine.recognize, image, lang)
 
+    lines, blocks = arrange(result.lines, lang)
     height, width = image.shape[:2]
     return OcrResponse(
         lang=result.lang,
         engine=engine.name,
-        text=result.text,
+        text=blocks_text(lines, blocks),
         elapsed_ms=round(result.elapsed_ms, 1),
         image=ImageSize(width=width, height=height),
-        lines=[OcrLineOut(text=line.text, score=round(line.score, 4), box=line.box) for line in result.lines],
+        lines=[OcrLineOut(text=line.text, score=round(line.score, 4), box=line.box) for line in lines],
+        blocks=[OcrBlockOut(box=block.box, lines=block.lines, vertical=block.vertical) for block in blocks],
     )

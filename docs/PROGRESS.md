@@ -5,10 +5,10 @@
 
 ## Trạng thái hiện tại
 
-- **Phase:** 8 — Xoá chữ gốc + inpainting (8.1–8.3 xong về code 2026-12-02)
-- **Bước vừa xong:** 8.3 — Bộ ảnh mẫu khó + chấm điểm `residual`; mask mới (ngưỡng mực tương đối, giữ viền bong bóng, phát hiện nền lốm đốm theo số lần đổi dọc chu vi) + tô screentone theo chu kỳ → residual TB 48 % → 9.4 % (đã commit)
+- **Phase:** 9 — Vùng nhiều bong bóng, dịch cả ảnh, OCR chữ khó (bắt đầu 2026-12-02; Phase 8 xong về code)
+- **Bước vừa xong:** 9.1 — `/ocr` bỏ dòng rác, gom dòng thành khối (bong bóng) và sắp theo thứ tự đọc (ja phải→trái, ko/zh trái→phải), trả thêm `blocks`; 3 trang mẫu nhiều bong bóng đúng 3/3 với PaddleOCR thật (đã commit)
 - **Dịch thật đã chạy (2026-12-02):** user thay GROQ_API_KEY mới → `POST /translate` 200 qua `groq/openai/gpt-oss-120b`; chuỗi OCR → dịch trên 5 ảnh mẫu JA/KO/ZH đúng nghĩa (`scripts/pipeline_try.py`), 0.9–1.4 s/request (request đầu tiên 14.7 s); test tích hợp OCR của extension với backend thật đạt
-- **Bước tiếp theo:** (1) user thử Phase 7–8 trên Chrome thật với ảnh truyện thật (chưa ai thử: khoanh vùng → 🌐 → chế độ "Trong ảnh" → xoá chữ); (2) nếu ổn → **Phase 9** (OCR chữ khó: chữ trên screentone OCR đọc 0 dòng, dấu "——" không vào khung; thứ tự đọc nhiều bong bóng; batch/webtoon). LaMa chỉ cân nhắc nếu ảnh thật cho thấy OpenCV vá tranh quá xấu (D36)
+- **Bước tiếp theo:** 9.2 — dịch + vẽ theo TỪNG KHỐI (vùng nhiều bong bóng: mỗi bong bóng một mục dịch, chữ dịch đặt vào khung khối, xoá chữ theo khối). Song song: user thử Phase 7–8 trên Chrome thật với ảnh truyện thật (chưa ai thử)
 - **Chế độ làm việc từ 2026-12-02:** user yêu cầu "làm các bước tiếp theo, bỏ qua phần kiểm thử" → không viết checklist thủ công / không kiểm chứng dài trên trình duyệt; vẫn chạy typecheck + unit test + build trước mỗi commit
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
@@ -58,6 +58,9 @@ Quyết định phát sinh trong Phase 1–3:
 | D33 | Từ điển = văn bản `gốc = dịch # ghi chú` lưu `local:glossary`; chỉ gửi AI các mục xuất hiện trong chữ cần dịch | Dễ dán/sao lưu; tiết kiệm token free tier |
 | D36 | Phase 8 xoá chữ bằng **OpenCV** (`cv2.inpaint` Telea, bán kính 3) ở backend, KHÔNG dùng LaMa/AI: mask = pixel lệch > 48 so với trung vị viền mỗi khung dòng OCR (nới ~8 % cạnh ngắn, ≥ 3 px), nở 2 px; viền khung lốm đốm (phân vị 75 > 24) → mask cả khung | Zero budget, chạy CPU vài ms/vùng, OpenCV có sẵn (PaddleOCR kéo theo); LaMa cần PyTorch ~1 GB + model ~200 MB — chỉ đáng khi chữ đè tranh phức tạp. Thử 5 ảnh mẫu: chữ biến mất sạch, 1–5 ms |
 | D38 | Mask Phase 8.3: mực chữ = lệch nền ≥ 50 % mức lệch đậm nhất (p99) trong khung (≥ 48); mảng nối liền chạm mép khung nới: < 50 % nằm trong khung OCR gốc → giữ cả mảng, ngược lại chỉ xoá phần trong khung (phần giữ được bảo vệ khỏi bước nới mask); "lốm đốm" = số lần đổi mực↔nền dọc chu vi > 0.08/px → mask cả khung, rồi nếu hoa văn quanh khung lặp đều (dời (dx,dy) ≤ 16 px, sai lệch < 25 % độ lệch chuẩn) → chép lại từ chỗ cách k chu kỳ thay cho Telea | Đo trên `test-pages/inpaint-samples` (6 mẫu tự vẽ có bản sạch): nét tranh nhạt 158 % → 30 %, viền bong bóng 17 % → 13 %, screentone 123 % → 0 %; ngưỡng tuyệt đối cũ coi nét tranh xám là chữ; phép thử phân vị cũ coi viền bong bóng chạy dọc mép khung là "lốm đốm" |
+| D39 | Thứ tự đọc tính ở BACKEND sau OCR, độc lập engine (`app/ocr/layout.py`); `/ocr` giữ `lines` (đã sắp) và thêm `blocks` (chỉ số vào `lines`), `text` = khối cách nhau "
+
+"; hướng đọc theo ngôn ngữ: ja phải→trái, ko/zh trái→phải | Mọi engine (PaddleOCR, manga-ocr sau này) dùng chung; trường mới chỉ THÊM nên extension cũ vẫn đọc được; dòng trống giữa khối giúp LLM tách câu từng bong bóng |
 | D37 | `POST /inpaint?boxes=x1,y1,x2,y2;…` body = ảnh (như D26), trả JSON `{engine, image (PNG data URL), width, height, background [R,G,B], maskRatio, elapsedMs}`; extension tự gửi (hàng đợi tuần tự) cho vùng đang hiện ở chế độ inImage, kết quả/lỗi gắn `capturedAt` (như D29); ảnh chụp một phần (partial) không xoá chữ | Dùng lại khung dòng OCR có sẵn, không OCR lại; data URL dùng thẳng làm `<img src>`; lỗi chỉ chặn ảnh đang lỗi, chụp lại thì tự thử lại |
 | D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
@@ -125,8 +128,8 @@ mangalens-ai/
 │  ├─ PROGRESS.md                  # file này
 │  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
 ├─ backend/                       # FastAPI (xem backend/README.md)
-│  ├─ app/                         # __main__.py, main.py, config.py, env.py, security.py, api/ (health, ocr, translate, inpaint, image_body), ocr/ (types, base, decode, paddle_engine), translate/, inpaint/ (opencv_inpaint)
-│  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py, generate_inpaint_samples.py, inpaint_try.py, pipeline_try.py (OCR → dịch thật qua HTTP)
+│  ├─ app/                         # __main__.py, main.py, config.py, env.py, security.py, api/ (health, ocr, translate, inpaint, image_body), ocr/ (types, base, decode, paddle_engine, layout), translate/, inpaint/ (opencv_inpaint)
+│  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py, generate_inpaint_samples.py, inpaint_try.py, pipeline_try.py, generate_page_samples.py (OCR → dịch thật qua HTTP)
 │  ├─ tests/                       # test_api.py, test_ocr_api.py, test_ocr_engine.py, test_translate.py, test_inpaint.py
 │  └─ requirements*.txt, pyproject.toml
 ├─ test-pages/
@@ -141,6 +144,7 @@ mangalens-ai/
 │  ├─ assets/                      # ảnh SVG test
 │  ├─ ocr-samples/                 # PNG bong bóng JA/KO/ZH + samples.json (đáp án OCR)
 │  ├─ inpaint-samples/             # 6 mẫu xoá chữ khó + bản _clean (đáp án) + samples.json
+│  ├─ page-samples/                # 3 vùng nhiều bong bóng JA/KO/ZH + samples.json (đáp án thứ tự đọc)
 │  └─ fake-backend/health          # file JSON giả lập GET /health
 └─ extension/                      # WXT project (srcDir = src)
    ├─ src/
@@ -209,7 +213,7 @@ mangalens-ai/
 - Chụp vùng chỉ cuộn CỬA SỔ; vùng bị khung cuộn bên trong che một phần → chỉ chụp phần nhìn thấy (`partial`, có cảnh báo). Vùng cao hơn màn hình → chỉ chụp phần trên.
 - Ảnh chụp lưu trong bộ nhớ content script (data URL) → mất khi F5; nhiều vùng lớn sẽ tốn RAM (xem lại ở Phase 5 khi có cache IndexedDB).
 - OCR mỗi ảnh ~0.3–1.3 s trên CPU (đã tắt oneDNN). Lần đọc ĐẦU của mỗi ngôn ngữ chậm thêm ~2–3 s (nạp model; đo được 3.1 s cho request đầu) → timeout phía extension phải ≥ 15 s. Model mỗi ngôn ngữ chiếm RAM khi đã nạp. OCR chạy tuần tự (1 ảnh mỗi lúc).
-- Thứ tự dòng = thứ tự PaddleOCR trả về (đúng với ảnh mẫu, kể cả chữ dọc). Sắp xếp thứ tự đọc cho trang nhiều bong bóng → Phase 9.
+- Thứ tự dòng: từ 9.1 backend tự sắp (D39). Chưa xử lý: bong bóng trên trang manga xếp chéo/so le mạnh (chia hàng theo 30 % chồng nhau có thể đặt sai), bong bóng chạm nhau (gom thành 1 khối), chữ dọc + ngang trong cùng bong bóng.
 - Ảnh mẫu là chữ in sạch; chưa thử ảnh truyện thật (nền chấm/screentone, font cách điệu, chữ vẽ tay) → bước 4.6.
 - **Cổng 8000 trên máy user đang bị một tiến trình `python.exe` khác chiếm** (nghe 0.0.0.0, /health trả 404). Chạy backend bằng `--port 8010` và đổi URL backend trong ⚙ Cài đặt, hoặc tắt chương trình kia.
 - Pinch-zoom bằng touchpad (visual viewport) chưa được tính vào device px; browser zoom (Ctrl +/−) đã đúng vì nằm trong devicePixelRatio.
@@ -271,6 +275,18 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 
 **Kiểm thử:** 34 unit test (geometry, coordinates, crop, dataUrl, shortcuts); preview dùng ảnh chụp giả mã hoá toạ độ để chứng minh cắt đúng từng pixel.
 
+## Phase 9 — Vùng nhiều bong bóng, dịch cả ảnh, OCR chữ khó
+
+Kế hoạch (Claude đề xuất 2026-12-02 khi user bảo "Bắt đầu Phase 9"):
+
+| Bước | Nội dung |
+|---|---|
+| 9.1 ✅ | Backend `app/ocr/layout.py` (`arrange`, `blocks_text`, `is_junk` — D39): bỏ dòng rác (không chữ/số + độ tin cậy < 0.8, vd. nét gạch tranh đọc thành `\\`), gom khối bằng union-find (cùng hướng, khung nới 0.8 × cỡ chữ chạm nhau), thứ tự trong khối (dọc: cột phải trước; ngang: trên xuống), thứ tự khối (chia hàng theo chồng ≥ 30 % chiều cao; ja phải→trái, ko/zh trái→phải); `POST /ocr` trả `lines` đã sắp + `blocks[{box, lines, vertical}]`, `text` = khối cách nhau dòng trống; `scripts/generate_page_samples.py` → `test-pages/page-samples/` (ja_page 4 bong bóng dọc, ko_webtoon 3 bong bóng so le, zh_panels 2 khung + 1). PaddleOCR thô trả ja_page sai thứ tự (cột trái trước, bong bóng lộn xộn) + 1 dòng rác; sau `arrange` đúng **3/3**. Extension: `OcrBlock`, `OcrResult.blocks?` (tuỳ chọn cho backend cũ), `isOcrResult` kiểm chỉ số dòng. Backend **53 test**, extension **79 test** + 1 skip; test tích hợp OCR với backend thật đạt |
+| 9.2 | Dịch + vẽ theo từng khối: mỗi khối một mục dịch (id `vùng#khối`), chữ dịch đặt trong khung khối, inImage che/xoá chữ theo khối |
+| 9.3 | "Dịch cả ảnh": một nút tạo vùng = phần nhìn thấy của ảnh → chụp → OCR → khối → dịch → vẽ (không phải khoanh tay) |
+| 9.4 | OCR chữ khó: chữ trên screentone / chữ viền trắng (PaddleOCR đọc 0 dòng ở mẫu `screentone`), dấu "——" bị bỏ; thử tiền xử lý, đánh giá manga-ocr (D2; cần PyTorch ~1 GB — hỏi user trước khi cài) |
+| 9.5 | Batch / webtoon: dịch lần lượt mọi ảnh đang thấy, tiếp tục khi cuộn |
+
 ## Phase 8 — Xoá chữ gốc + inpainting
 
 | Bước | Nội dung |
@@ -325,6 +341,6 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 
 Dán đoạn sau (kèm toàn bộ file này) cho Claude:
 
-> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D38, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
+> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D39, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
 >
 > Cách làm việc hiện tại: bạn được tự duyệt và commit từng bước (Conventional Commits) khi `npm run check` (extension) và `pytest` (backend, nếu có sửa) đều đạt; bỏ qua checklist kiểm thử thủ công nhưng vẫn liệt kê phần chưa kiểm được. Chỉ dùng LLM miễn phí (Groq → Gemini), không bao giờ tự dùng DeepSeek. API key chỉ nằm trong `backend/.env` (git bỏ qua) — trước khi commit phải kiểm tra không có key trong diff, không dùng `git commit -a`. Backend chạy cổng 8010 (`cd backend; .venv\Scripts\python -m app --port 8010`) vì cổng 8000 bị process khác chiếm.

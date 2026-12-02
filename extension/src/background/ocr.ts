@@ -32,7 +32,17 @@ export function isOcrResult(value: unknown): value is OcrResult {
         typeof line.score === 'number' &&
         Array.isArray(line.box) &&
         line.box.length === 4,
-    )
+    ) &&
+    (v.blocks === undefined ||
+      (Array.isArray(v.blocks) &&
+        v.blocks.every(
+          (block) =>
+            Array.isArray(block?.box) &&
+            block.box.length === 4 &&
+            Array.isArray(block.lines) &&
+            block.lines.every((index) => Number.isInteger(index) && index >= 0 && index < (v.lines?.length ?? 0)) &&
+            typeof block.vertical === 'boolean',
+        )))
   );
 }
 

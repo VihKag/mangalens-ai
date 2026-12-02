@@ -95,5 +95,9 @@ describe('isOcrResult', () => {
     expect(isOcrResult(GOOD_RESULT)).toBe(true);
     expect(isOcrResult({ ...GOOD_RESULT, lines: [{ text: 'a', score: 1, box: [0, 0, 1] }] })).toBe(false);
     expect(isOcrResult(null)).toBe(false);
+    // Phase 9.1: blocks tuỳ chọn; có thì chỉ số dòng phải hợp lệ.
+    expect(isOcrResult({ ...GOOD_RESULT, blocks: [{ box: [0, 0, 1, 1], lines: [0], vertical: false }] })).toBe(true);
+    expect(isOcrResult({ ...GOOD_RESULT, blocks: [{ box: [0, 0, 1, 1], lines: [1], vertical: false }] })).toBe(false);
+    expect(isOcrResult({ ...GOOD_RESULT, blocks: 'x' })).toBe(false);
   });
 });
