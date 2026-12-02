@@ -7,7 +7,7 @@
 
 - **Phase:** 7 — Hiển thị bản dịch trên trang (Phase 6 HOÀN TẤT về code 2026-12-02; chưa gọi LLM thật vì chưa có API key)
 - **Bước vừa xong:** 7.1 — Vẽ bản dịch lên trang: chế độ `popup` (khung nổi dưới vùng) + `inImage` (nền trắng che chữ gốc, tự co cỡ chữ), bật/tắt Alt+Shift+H (đã commit)
-- **Bước tiếp theo:** CHỜ USER — tạo `backend/.env` (copy `.env.example`, điền `GROQ_API_KEY` và/hoặc `GEMINI_API_KEY`) để dịch thật; Phase 8 (xoá chữ gốc + inpainting) chờ user quyết định bắt đầu
+- **Bước tiếp theo:** `backend/.env` đã có GROQ_API_KEY (2026-12-02) → có thể thử dịch thật; Phase 8 (xoá chữ gốc + inpainting) chờ user quyết định bắt đầu
 - **Chế độ làm việc từ 2026-12-02:** user yêu cầu "làm các bước tiếp theo, bỏ qua phần kiểm thử" → không viết checklist thủ công / không kiểm chứng dài trên trình duyệt; vẫn chạy typecheck + unit test + build trước mỗi commit
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
