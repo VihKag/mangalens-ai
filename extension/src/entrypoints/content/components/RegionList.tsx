@@ -4,27 +4,31 @@ import { useCaptureJob } from '@/stores/captureJob';
 import { enterRegionMode } from '@/stores/interactionMode';
 import { useOcr } from '@/stores/ocr';
 import { useRegions, type Region } from '@/stores/regions';
+import { useTranslation } from '@/stores/translation';
 import { SOURCE_LANG_INFO, SOURCE_LANGS, isSourceLang } from '@/types/settings';
 
 import { captureAllRegions } from '../captureActions';
 import { ocrAllRegions } from '../ocrActions';
 import { scrollRegionIntoView } from '../regionCapture';
+import { translateAllRegions } from '../translateActions';
 import { RegionItem } from './RegionItem';
 
 /**
- * Danh sách mọi vùng (Phase 3.5 → 4.5): chụp tất cả, đọc chữ tất cả, chọn ngôn ngữ truyện,
+ * Danh sách mọi vùng (Phase 3.5 → 4.5): chụp tất cả, đọc chữ tất cả, dịch tất cả (Phase 6), chọn ngôn ngữ truyện,
  * và từng vùng (RegionItem) với chữ OCR sửa được.
  */
 export function RegionList() {
   const regions = useRegions((state) => state.regions);
   const captureStatus = useCaptureJob((state) => state.status);
   const ocrStatus = useOcr((state) => state.status);
+  const translateStatus = useTranslation((state) => state.status);
   const sourceLang = useStorageItem(sourceLangItem, isSourceLang);
 
   if (regions.length === 0) return null;
   const isCapturing = captureStatus.kind === 'working';
   const isReading = ocrStatus.kind === 'working';
-  const isBusy = isCapturing || isReading;
+  const isTranslating = translateStatus.kind === 'working';
+  const isBusy = isCapturing || isReading || isTranslating;
 
   function focusRegion(region: Region) {
     if (!useRegions.getState().isDrawing) enterRegionMode();
@@ -50,7 +54,15 @@ export function RegionList() {
           disabled={isBusy}
           className="rounded-md bg-brand-600 px-2 py-1 text-xs font-medium text-white hover:bg-brand-700 disabled:cursor-wait disabled:opacity-60"
         >
-          {isReading ? `Đọc ${ocrStatus.done}/${ocrStatus.total}…` : '🔤 Đọc chữ hết'}
+          {isReading ? `Đọc ${ocrStatus.done}/${ocrStatus.total}…` : '🔤 Đọc hết'}
+        </button>
+        <button
+          type="button"
+          onClick={() => void translateAllRegions()}
+          disabled={isBusy}
+          className="rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
+        >
+          {isTranslating ? `Dịch ${translateStatus.total} vùng…` : '🌐 Dịch hết'}
         </button>
       </div>
 
@@ -81,6 +93,14 @@ export function RegionList() {
           Đã đọc chữ {ocrStatus.ok} vùng{ocrStatus.failed > 0 && ` · ${ocrStatus.failed} vùng lỗi`}
         </p>
       )}
+
+      {translateStatus.kind === 'done' && (
+        <p className={`text-[11px] ${translateStatus.failed > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+          Đã dịch {translateStatus.ok} vùng ({translateStatus.provider})
+          {translateStatus.failed > 0 && ` · ${translateStatus.failed} vùng chưa có chữ`}
+        </p>
+      )}
+      {translateStatus.kind === 'error' && <p className="text-[11px] text-red-600">{translateStatus.message}</p>}
 
       <ul className="max-h-80 space-y-1 overflow-y-auto">
         {regions.map((region, index) => (

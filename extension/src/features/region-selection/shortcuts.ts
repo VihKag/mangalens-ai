@@ -13,6 +13,7 @@ export type ShortcutAction =
   | { type: 'toggle-region-mode' }
   | { type: 'capture-all' }
   | { type: 'ocr-all' }
+  | { type: 'translate-all' }
   | { type: 'delete-active' }
   | { type: 'nudge'; dx: number; dy: number };
 
@@ -51,6 +52,7 @@ export function matchShortcut(input: KeyInput, context: ShortcutContext): Shortc
     if (input.code === 'KeyR') return { type: 'toggle-region-mode' };
     if (input.code === 'KeyC') return { type: 'capture-all' };
     if (input.code === 'KeyO') return { type: 'ocr-all' };
+    if (input.code === 'KeyT') return { type: 'translate-all' };
     return null;
   }
   if (input.altKey) return null;

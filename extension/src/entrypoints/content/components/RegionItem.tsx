@@ -1,8 +1,13 @@
+import { useState } from 'react';
+
+import { copyText } from '@/lib/clipboard';
 import { averageScore, freshOcr, useOcr } from '@/stores/ocr';
 import { useRegions, type Region } from '@/stores/regions';
+import { freshTranslation, useTranslation } from '@/stores/translation';
 
 import { runCapture } from '../captureActions';
 import { runOcr } from '../ocrActions';
+import { runTranslate } from '../translateActions';
 
 interface RegionItemProps {
   region: Region;
@@ -20,7 +25,8 @@ function scoreClass(score: number): string {
 
 /**
  * Một dòng trong danh sách vùng (Phase 3.5 + 4.5): ảnh thu nhỏ, trạng thái chụp,
- * chữ OCR (sửa được), độ tin cậy, nút 📸 / 🔤 / ✕.
+ * chữ OCR (sửa được), độ tin cậy, nút 📸 / 🔤 / 🌐 / ✕;
+ * Phase 6: bản dịch (sửa được), dịch lại (bỏ cache), copy.
  */
 export function RegionItem({ region, order, isBusy, onFocus }: RegionItemProps) {
   const capture = useRegions((state) => state.captures[region.id]);
@@ -33,6 +39,21 @@ export function RegionItem({ region, order, isBusy, onFocus }: RegionItemProps) 
   const ocrError = useOcr((state) => state.errors[region.id]);
   const score = ocr === undefined ? null : averageScore(ocr);
   const text = edit ?? ocr?.result.text ?? '';
+  // Bản dịch chỉ hiện khi còn khớp chữ gốc hiện tại (user sửa chữ OCR → phải dịch lại).
+  const translation = freshTranslation(
+    useTranslation((state) => state.results[region.id]),
+    ocr === undefined ? undefined : text,
+  );
+  const translationEdit = useTranslation((state) => state.edits[region.id]);
+  const shownTranslation = translationEdit ?? translation?.translation ?? '';
+  const [copied, setCopied] = useState(false);
+
+  async function copyTranslation() {
+    if (await copyText(shownTranslation)) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1200);
+    }
+  }
 
   return (
     <li className={`space-y-1 rounded-md border p-1 ${isActive ? 'border-amber-500 bg-amber-50' : 'border-slate-200'}`}>
@@ -88,6 +109,16 @@ export function RegionItem({ region, order, isBusy, onFocus }: RegionItemProps) 
         </button>
         <button
           type="button"
+          onClick={() => void runTranslate([region.id])}
+          disabled={isBusy}
+          aria-label={`Dịch V${order}`}
+          title="Dịch (tự đọc chữ nếu chưa có)"
+          className="rounded px-1 text-sm hover:bg-slate-100 disabled:opacity-40"
+        >
+          🌐
+        </button>
+        <button
+          type="button"
           onClick={() => useRegions.getState().removeRegion(region.id)}
           disabled={isBusy}
           aria-label={`Xoá V${order}`}
@@ -124,6 +155,52 @@ export function RegionItem({ region, order, isBusy, onFocus }: RegionItemProps) 
                 ↺ bản gốc OCR
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {translation !== undefined && (
+        <div className="space-y-0.5 rounded bg-brand-50 p-1">
+          <textarea
+            value={shownTranslation}
+            onChange={(event) => useTranslation.getState().setEdit(region.id, event.target.value)}
+            rows={Math.min(5, Math.max(1, Math.ceil(shownTranslation.length / 40)))}
+            lang="vi"
+            placeholder="(không có bản dịch)"
+            aria-label={`Bản dịch V${order}`}
+            className="w-full resize-y rounded border border-brand-200 bg-white px-1.5 py-1 text-xs leading-snug text-slate-900 focus:border-brand-500 focus:outline-none"
+          />
+          <div className="flex items-center gap-2 px-0.5 text-[10px] text-slate-400">
+            <span className="flex-1 truncate" title="Nguồn bản dịch">
+              {translation.fromCache ? 'từ cache' : translation.provider}
+            </span>
+            {translationEdit !== undefined && (
+              <button
+                type="button"
+                onClick={() => useTranslation.getState().setEdit(region.id, null)}
+                className="text-brand-700 hover:underline"
+              >
+                ↺ bản máy dịch
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void runTranslate([region.id], { force: true })}
+              disabled={isBusy}
+              title="Dịch lại (bỏ qua cache)"
+              className="text-brand-700 hover:underline disabled:opacity-40"
+            >
+              ↻ dịch lại
+            </button>
+            <button
+              type="button"
+              onClick={() => void copyTranslation()}
+              disabled={shownTranslation === ''}
+              title="Copy bản dịch"
+              className="text-brand-700 hover:underline disabled:opacity-40"
+            >
+              {copied ? '✓ đã copy' : '📋 copy'}
+            </button>
           </div>
         </div>
       )}
