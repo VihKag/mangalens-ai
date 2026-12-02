@@ -3,6 +3,7 @@ import { browser } from 'wxt/browser';
 import { activateTab } from '@/background/activateTab';
 import { captureRegions } from '@/background/captureRegion';
 import { checkBackendHealth } from '@/background/healthCheck';
+import { inpaintImage } from '@/background/inpaint';
 import { ocrImage } from '@/background/ocr';
 import { translate } from '@/background/translate';
 import { registerHandlers } from '@/messaging/core';
@@ -26,6 +27,7 @@ export default defineBackground(() => {
     'bg:captureRegions': (request, sender) => captureRegions(request, sender),
     'bg:ocrImage': (request) => ocrImage(request),
     'bg:translate': (request) => translate(request),
+    'bg:inpaint': (request) => inpaintImage(request),
   });
 
   // Phím tắt kích hoạt trực tiếp (không mở popup). Nhấn phím tắt cũng cấp activeTab.

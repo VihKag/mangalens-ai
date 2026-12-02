@@ -41,6 +41,12 @@ export const sourceLangItem = storage.defineItem<SourceLang>('sync:sourceLang', 
   version: 1,
 });
 
+/** Phase 8: chế độ "Trong ảnh" xoá chữ gốc (inpainting ở backend) thay vì che nền trắng. */
+export const inpaintTextItem = storage.defineItem<boolean>('sync:inpaintText', {
+  fallback: true,
+  version: 1,
+});
+
 /**
  * Từ điển tên riêng (văn bản, xem lib/glossary.ts). Lưu ở `local:` (≈10 MB) chứ không
  * phải `sync:` (8 KB/mục) vì từ điển có thể dài.
@@ -57,5 +63,6 @@ export async function resetAllSettings(): Promise<void> {
     displayModeItem.removeValue(),
     backendUrlItem.removeValue(),
     sourceLangItem.removeValue(),
+    inpaintTextItem.removeValue(),
   ]);
 }

@@ -126,6 +126,28 @@ export interface TranslateResult {
   elapsedMs: number;
 }
 
+/** Khung một dòng chữ [x1, y1, x2, y2] theo pixel ảnh (giống OcrLine.box). */
+export type PixelBox = [number, number, number, number];
+
+/** Yêu cầu xoá chữ gốc trong ảnh vùng (Phase 8.2) — `boxes` = khung các dòng OCR của CÙNG ảnh. */
+export interface InpaintRequest {
+  dataUrl: string;
+  boxes: PixelBox[];
+}
+
+export interface InpaintResult {
+  engine: string;
+  /** Ảnh đã xoá chữ (PNG data URL), cùng kích thước ảnh gửi lên. */
+  dataUrl: string;
+  width: number;
+  height: number;
+  /** Màu nền quanh chữ (R, G, B) — chọn màu chữ dịch cho dễ đọc. */
+  background: [number, number, number];
+  /** Tỉ lệ pixel đã bị tô lại (0–1). */
+  maskRatio: number;
+  elapsedMs: number;
+}
+
 export interface ProtocolMap {
   'bg:healthCheck': { request: undefined; response: HealthCheckResult };
   'bg:activateTab': { request: { tabId: number }; response: ActivateTabResult };
@@ -135,6 +157,8 @@ export interface ProtocolMap {
   'bg:ocrImage': { request: OcrImageRequest; response: OcrResult };
   /** Dịch chữ các vùng: background tra cache, phần còn lại gửi backend POST /translate. */
   'bg:translate': { request: TranslateRequest; response: TranslateResult };
+  /** Xoá chữ gốc trong ảnh vùng: background gửi backend POST /inpaint (Phase 8.2). */
+  'bg:inpaint': { request: InpaintRequest; response: InpaintResult };
 
   'content:ping': { request: undefined; response: { ready: true } };
   'content:show': { request: undefined; response: undefined };

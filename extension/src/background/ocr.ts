@@ -9,7 +9,7 @@
  */
 import type { OcrImageRequest, OcrResult } from '@/messaging/protocol';
 
-import { backendFetch } from './backendClient';
+import { backendFetch, readDetail } from './backendClient';
 
 /**
  * Request đầu tiên sau khi bật backend mất ~3 s (nạp model, đo ở 4.3); đọc ảnh ~1 s.
@@ -34,15 +34,6 @@ export function isOcrResult(value: unknown): value is OcrResult {
         line.box.length === 4,
     )
   );
-}
-
-/** Lấy câu lỗi `detail` mà FastAPI trả về (nếu có). */
-async function readDetail(response: Response): Promise<string | null> {
-  const body: unknown = await response.json().catch(() => null);
-  if (typeof body === 'object' && body !== null && typeof (body as { detail?: unknown }).detail === 'string') {
-    return (body as { detail: string }).detail;
-  }
-  return null;
 }
 
 export async function ocrImage(request: OcrImageRequest): Promise<OcrResult> {

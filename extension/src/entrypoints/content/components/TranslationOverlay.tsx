@@ -1,12 +1,22 @@
 import { getImageElement } from '@/features/image-detection/imageRegistry';
 import { getVisibleBox } from '@/features/image-selection/visibleRect';
-import { fitText, textAreaInRegion, widenBox, type MeasureText } from '@/features/translation-overlay/layout';
+import { useEffect } from 'react';
+
+import {
+  fitText,
+  textAreaInRegion,
+  textColorsFor,
+  widenBox,
+  type MeasureText,
+} from '@/features/translation-overlay/layout';
 import { useStorageItem } from '@/hooks/useStorageItem';
-import { displayModeItem } from '@/storage/settings';
+import { displayModeItem, inpaintTextItem } from '@/storage/settings';
+import { freshInpaint, useInpaint, type RegionInpaint } from '@/stores/inpaint';
 import { useRegions } from '@/stores/regions';
 import { useTranslation } from '@/stores/translation';
 import { isDisplayMode, type DisplayMode } from '@/types/settings';
 
+import { requestInpaint } from '../inpaintActions';
 import { useLayoutTick } from '../useLayoutTick';
 import { useShownTranslations, type ShownTranslation } from '../useShownTranslations';
 
@@ -51,9 +61,13 @@ function clipToVisible(box: ScreenBox, visible: { top: number; right: number; bo
 interface ItemProps {
   item: ShownTranslation;
   mode: DisplayMode;
+  /** Ảnh vùng đã xoá chữ gốc (Phase 8) — chỉ dùng ở chế độ inImage. */
+  cleaned: RegionInpaint | undefined;
 }
 
-function TranslationBox({ item, mode }: ItemProps) {
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+
+function TranslationBox({ item, mode, cleaned }: ItemProps) {
   const image = getImageElement(item.region.imageId);
   if (image === undefined) return null;
   const visible = getVisibleBox(image);
@@ -119,38 +133,67 @@ function TranslationBox({ item, mode }: ItemProps) {
     { minFontSize: 8, maxFontSize: 28, lineHeight: LINE_HEIGHT },
   );
 
+  // Phase 8: có ảnh đã xoá chữ → đặt ảnh đó đè đúng lên vùng, chữ dịch nền trong suốt.
+  // Chưa có (đang xoá / lỗi / ảnh chụp một phần) → che bằng nền trắng như Phase 7.
+  const regionClip = cleaned === undefined ? null : clipToVisible(region, visible);
+  const colors = cleaned === undefined ? null : textColorsFor(cleaned.result.background);
+  const halo = colors === null ? undefined : `0 0 2px ${colors.halo}, 0 0 2px ${colors.halo}, 0 0 3px ${colors.halo}`;
+
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed z-[2147483646] flex flex-col items-center justify-center overflow-hidden rounded-lg bg-white text-center text-black"
-      style={{
-        left: box.left,
-        top: box.top,
-        width: box.width,
-        height: box.height,
-        padding: INNER_PADDING_PX,
-        clipPath,
-        fontFamily: FONT_FAMILY,
-        fontWeight: FONT_WEIGHT,
-        fontSize: fitted.fontSize,
-        lineHeight: LINE_HEIGHT,
-        // Không đủ chỗ cả ở cỡ nhỏ nhất → viền đỏ nhạt để user biết nên khoanh vùng rộng hơn.
-        boxShadow: fitted.overflow ? 'inset 0 0 0 1px rgb(239 68 68 / 0.6)' : undefined,
-      }}
-    >
-      {fitted.lines.map((line, index) => (
-        <span key={index} className="block whitespace-nowrap">
-          {line}
-        </span>
-      ))}
-    </div>
+    <>
+      {cleaned !== undefined && regionClip !== null && (
+        <img
+          alt=""
+          aria-hidden="true"
+          src={cleaned.result.dataUrl}
+          className="pointer-events-none fixed z-[2147483646] select-none"
+          style={{
+            left: region.left,
+            top: region.top,
+            width: region.width,
+            height: region.height,
+            maxWidth: 'none',
+            clipPath: regionClip,
+          }}
+        />
+      )}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed z-[2147483646] flex flex-col items-center justify-center overflow-hidden text-center ${
+          colors === null ? 'rounded-lg bg-white text-black' : ''
+        }`}
+        style={{
+          left: box.left,
+          top: box.top,
+          width: box.width,
+          height: box.height,
+          padding: INNER_PADDING_PX,
+          clipPath,
+          fontFamily: FONT_FAMILY,
+          fontWeight: FONT_WEIGHT,
+          fontSize: fitted.fontSize,
+          lineHeight: LINE_HEIGHT,
+          color: colors?.color,
+          textShadow: halo,
+          // Không đủ chỗ cả ở cỡ nhỏ nhất → viền đỏ nhạt để user biết nên khoanh vùng rộng hơn.
+          boxShadow: fitted.overflow ? 'inset 0 0 0 1px rgb(239 68 68 / 0.6)' : undefined,
+        }}
+      >
+        {fitted.lines.map((line, index) => (
+          <span key={index} className="block whitespace-nowrap">
+            {line}
+          </span>
+        ))}
+      </div>
+    </>
   );
 }
 
 /**
  * Vẽ bản dịch lên trang (Phase 7). Hai chế độ theo setting `displayMode`:
  *  - popup:   khung nổi dưới vùng, không che ảnh.
- *  - inImage: nền trắng che đúng chỗ chữ gốc, chữ Việt tự co cỡ cho vừa.
+ *  - inImage: chữ Việt tự co cỡ đặt đúng chỗ chữ gốc. Phase 8: chữ gốc được xoá thật
+ *             (backend inpaint, tự gửi khi cần — setting `inpaintText`); chờ / lỗi → nền trắng che.
  * Ẩn khi: user tắt (Alt+Shift+H / nút trên panel) hoặc đang khoanh vùng (để chỉnh vùng).
  * Lúc chụp màn hình cả UI bị giấu (ContentApp) → bản dịch không lọt vào ảnh OCR.
  */
@@ -159,14 +202,40 @@ export function TranslationOverlay() {
   const overlayVisible = useTranslation((state) => state.overlayVisible);
   const isDrawing = useRegions((state) => state.isDrawing);
   const displayMode = useStorageItem(displayModeItem, isDisplayMode);
+  const inpaintText = useStorageItem(inpaintTextItem, isBoolean);
+  const inpaintResults = useInpaint((state) => state.results);
   const isActive = overlayVisible && !isDrawing && shown.length > 0;
+  const showCleaned = displayMode.value === 'inImage' && inpaintText.isLoaded && inpaintText.value;
   useLayoutTick(isActive);
+
+  // Xoá chữ các vùng đang hiện (chỉ ảnh chụp trọn vùng: toạ độ dòng OCR khớp cả vùng).
+  // `shown` là mảng mới mỗi lần render → so bằng khoá chuỗi để effect không chạy mỗi frame cuộn.
+  const jobs =
+    showCleaned && isActive
+      ? shown
+          .filter((item) => !item.partialCapture && item.ocr.result.lines.length > 0)
+          .map((item) => ({
+            regionId: item.region.id,
+            capture: item.capture,
+            boxes: item.ocr.result.lines.map((line) => line.box),
+          }))
+      : [];
+  const jobsKey = jobs.map((job) => `${job.regionId}@${job.capture.capturedAt}`).join('|');
+  useEffect(() => {
+    if (jobs.length > 0) requestInpaint(jobs);
+    // Cố ý chỉ phụ thuộc jobsKey: chạy lại khi tập vùng / ảnh chụp đổi, không phải mỗi lần render.
+  }, [jobsKey]);
 
   if (!isActive) return null;
   return (
     <>
       {shown.map((item) => (
-        <TranslationBox key={item.region.id} item={item} mode={displayMode.value} />
+        <TranslationBox
+          key={item.region.id}
+          item={item}
+          mode={displayMode.value}
+          cleaned={showCleaned ? freshInpaint(inpaintResults[item.region.id], item.capture) : undefined}
+        />
       ))}
     </>
   );

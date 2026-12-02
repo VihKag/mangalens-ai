@@ -138,3 +138,24 @@ export function fitText(
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
+
+export interface TextColors {
+  /** Màu chữ. */
+  color: string;
+  /** Màu viền mờ quanh chữ (text-shadow) — cùng tông nền để chữ nổi trên vết vá. */
+  halo: string;
+}
+
+/**
+ * Màu chữ dịch đặt lên ảnh đã xoá chữ (Phase 8): nền sáng → chữ đen viền trắng; nền tối → chữ trắng viền đen.
+ * Độ sáng theo công thức relative luminance (sRGB, WCAG); ngưỡng 0.4 ≈ xám 170.
+ */
+export function textColorsFor(background: readonly [number, number, number]): TextColors {
+  const toLinear = (channel: number) => {
+    const c = Math.min(255, Math.max(0, channel)) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const [r, g, b] = background;
+  const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance >= 0.4 ? { color: '#000000', halo: '#ffffff' } : { color: '#ffffff', halo: '#000000' };
+}

@@ -20,3 +20,12 @@ export async function backendFetch(path: string, init: RequestInit = {}): Promis
   const response = await fetch(url, { ...init, headers });
   return { url, response };
 }
+
+/** Lấy câu lỗi `detail` mà FastAPI trả về (nếu có). */
+export async function readDetail(response: Response): Promise<string | null> {
+  const body: unknown = await response.json().catch(() => null);
+  if (typeof body === 'object' && body !== null && typeof (body as { detail?: unknown }).detail === 'string') {
+    return (body as { detail: string }).detail;
+  }
+  return null;
+}

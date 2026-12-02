@@ -11,6 +11,7 @@ import { captureAllRegions } from '../captureActions';
 import { ocrAllRegions } from '../ocrActions';
 import { scrollRegionIntoView } from '../regionCapture';
 import { translateAllRegions } from '../translateActions';
+import { InpaintControls } from './InpaintControls';
 import { RegionItem } from './RegionItem';
 
 /**
@@ -114,6 +115,7 @@ export function RegionList() {
           ))}
         </select>
       </div>
+      {displayMode.value === 'inImage' && <InpaintControls />}
 
       {captureStatus.kind === 'done' && captureStatus.failed > 0 && (
         <p className="text-[11px] text-red-600">{captureStatus.failed} vùng chụp lỗi</p>

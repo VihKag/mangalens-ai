@@ -1,5 +1,5 @@
 import { freshOcr, useOcr, type RegionOcr } from '@/stores/ocr';
-import { useRegions, type Region } from '@/stores/regions';
+import { useRegions, type Region, type RegionCapture } from '@/stores/regions';
 import { freshTranslation, useTranslation } from '@/stores/translation';
 
 export interface ShownTranslation {
@@ -8,6 +8,8 @@ export interface ShownTranslation {
   /** Bản dịch đang hiện (bản sửa tay nếu có). */
   text: string;
   ocr: RegionOcr;
+  /** Ảnh chụp đã dùng để OCR (Phase 8: ảnh này được xoá chữ). */
+  capture: RegionCapture;
   /** Ảnh chụp chỉ có một phần vùng → toạ độ dòng OCR không khớp cả vùng. */
   partialCapture: boolean;
 }
@@ -34,7 +36,7 @@ export function useShownTranslations(): ShownTranslation[] {
     if (translation === undefined) return;
     const text = (translationEdits[region.id] ?? translation.translation).trim();
     if (text === '') return;
-    shown.push({ region, order: index + 1, text, ocr, partialCapture: capture.partial });
+    shown.push({ region, order: index + 1, text, ocr, capture, partialCapture: capture.partial });
   });
   return shown;
 }

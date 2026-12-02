@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fitText, textAreaInRegion, widenBox, wrapText, type MeasureText } from './layout';
+import { fitText, textAreaInRegion, textColorsFor, widenBox, wrapText, type MeasureText } from './layout';
 
 /** Đo giả: mỗi ký tự rộng 0.5 × cỡ chữ. */
 const measure: MeasureText = (text, fontSize) => text.length * fontSize * 0.5;
@@ -67,5 +67,14 @@ describe('fitText', () => {
     });
     expect(result.overflow).toBe(true);
     expect(result.fontSize).toBe(8);
+  });
+});
+
+describe('textColorsFor', () => {
+  it('nền sáng → chữ đen viền trắng; nền tối → chữ trắng viền đen', () => {
+    expect(textColorsFor([255, 255, 255])).toEqual({ color: '#000000', halo: '#ffffff' });
+    expect(textColorsFor([230, 220, 200])).toEqual({ color: '#000000', halo: '#ffffff' });
+    expect(textColorsFor([0, 0, 0])).toEqual({ color: '#ffffff', halo: '#000000' });
+    expect(textColorsFor([40, 60, 120])).toEqual({ color: '#ffffff', halo: '#000000' });
   });
 });
