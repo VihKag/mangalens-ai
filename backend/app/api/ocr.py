@@ -16,19 +16,16 @@ Response (JSON, camelCase cho khớp code TypeScript):
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
+from app.api.image_body import IMAGE_BODY_OPENAPI, read_image_body
 from app.ocr.base import OcrEngine
-from app.ocr.decode import InvalidImageError, decode_image
 from app.ocr.types import Lang
 from app.security import CLIENT_HEADER
 
 router = APIRouter()
-
-MAX_BODY_BYTES = 10 * 1024 * 1024  # 10 MB — ảnh vùng PNG thường chỉ vài chục–vài trăm KB
-ACCEPTED_TYPES = {"image/png", "image/jpeg", "image/webp"}
 
 
 class CamelModel(BaseModel):
@@ -66,13 +63,7 @@ def get_ocr_engine(request: Request) -> OcrEngine:
     "/ocr",
     response_model=OcrResponse,
     summary="Đọc chữ trong ảnh một vùng",
-    # Khai báo cho trang /docs biết body là file ảnh → Swagger hiện nút chọn file.
-    openapi_extra={
-        "requestBody": {
-            "required": True,
-            "content": {t: {"schema": {"type": "string", "format": "binary"}} for t in sorted(ACCEPTED_TYPES)},
-        }
-    },
+    openapi_extra=IMAGE_BODY_OPENAPI,  # /docs hiện nút chọn file
 )
 async def ocr(
     request: Request,
@@ -82,21 +73,7 @@ async def ocr(
     # trang /docs hiện ô nhập → bấm "Try it out" trên Swagger cũng gửi được.
     client: Annotated[str, Header(alias=CLIENT_HEADER, description='Luôn là "extension"')],
 ) -> OcrResponse:
-    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
-    if content_type not in ACCEPTED_TYPES:
-        raise HTTPException(415, f"Content-Type phải là một trong {sorted(ACCEPTED_TYPES)}, nhận được '{content_type}'.")
-
-    declared = request.headers.get("content-length")
-    if declared is not None and declared.isdigit() and int(declared) > MAX_BODY_BYTES:
-        raise HTTPException(413, f"Ảnh quá lớn (tối đa {MAX_BODY_BYTES // (1024 * 1024)} MB).")
-    data = await request.body()
-    if len(data) > MAX_BODY_BYTES:
-        raise HTTPException(413, f"Ảnh quá lớn (tối đa {MAX_BODY_BYTES // (1024 * 1024)} MB).")
-
-    try:
-        image = decode_image(data)
-    except InvalidImageError as err:
-        raise HTTPException(400, str(err)) from err
+    image = await read_image_body(request)
 
     # OCR là việc nặng, ĐỒNG BỘ (chặn luồng) → chạy trong threadpool để server vẫn
     # trả lời được request khác (vd. /health) trong lúc đang đọc ảnh.

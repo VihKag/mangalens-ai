@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app import __version__
-from app.api import health, ocr, translate
+from app.api import health, inpaint, ocr, translate
 from app.env import load_env_file
 from app.ocr.base import OcrEngine
 from app.security import ALLOWED_HOSTS, RequireClientHeaderMiddleware
@@ -53,6 +53,7 @@ def create_app(ocr_engine: OcrEngine | None = None, translator: Translator | Non
     app.include_router(health.router)
     app.include_router(ocr.router)
     app.include_router(translate.router)
+    app.include_router(inpaint.router)
     return app
 
 
