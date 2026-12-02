@@ -1,24 +1,30 @@
+import { useStorageItem } from '@/hooks/useStorageItem';
+import { sourceLangItem } from '@/storage/settings';
 import { useCaptureJob } from '@/stores/captureJob';
 import { enterRegionMode } from '@/stores/interactionMode';
+import { useOcr } from '@/stores/ocr';
 import { useRegions, type Region } from '@/stores/regions';
+import { SOURCE_LANG_INFO, SOURCE_LANGS, isSourceLang } from '@/types/settings';
 
-import { captureAllRegions, runCapture } from '../captureActions';
+import { captureAllRegions } from '../captureActions';
+import { ocrAllRegions } from '../ocrActions';
 import { scrollRegionIntoView } from '../regionCapture';
+import { RegionItem } from './RegionItem';
 
 /**
- * Danh sách mọi vùng (Phase 3.5): ảnh thu nhỏ, kích thước, chụp / chụp lại / xoá,
- * và "Chụp tất cả" — gom các vùng cùng màn hình vào một lần chụp.
- * Đây là "hàng đợi" đầu vào cho OCR ở Phase 4.
+ * Danh sách mọi vùng (Phase 3.5 → 4.5): chụp tất cả, đọc chữ tất cả, chọn ngôn ngữ truyện,
+ * và từng vùng (RegionItem) với chữ OCR sửa được.
  */
 export function RegionList() {
   const regions = useRegions((state) => state.regions);
-  const captures = useRegions((state) => state.captures);
-  const activeRegionId = useRegions((state) => state.activeRegionId);
-  const status = useCaptureJob((state) => state.status);
-  const errors = useCaptureJob((state) => state.errors);
+  const captureStatus = useCaptureJob((state) => state.status);
+  const ocrStatus = useOcr((state) => state.status);
+  const sourceLang = useStorageItem(sourceLangItem, isSourceLang);
 
   if (regions.length === 0) return null;
-  const isWorking = status.kind === 'working';
+  const isCapturing = captureStatus.kind === 'working';
+  const isReading = ocrStatus.kind === 'working';
+  const isBusy = isCapturing || isReading;
 
   function focusRegion(region: Region) {
     if (!useRegions.getState().isDrawing) enterRegionMode();
@@ -28,83 +34,58 @@ export function RegionList() {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-700">Vùng ({regions.length})</span>
+      <div className="flex items-center gap-1">
+        <span className="flex-1 text-xs font-medium text-slate-700">Vùng ({regions.length})</span>
         <button
           type="button"
           onClick={() => void captureAllRegions()}
-          disabled={isWorking}
+          disabled={isBusy}
           className="rounded-md bg-slate-800 px-2 py-1 text-xs font-medium text-white hover:bg-slate-900 disabled:cursor-wait disabled:opacity-60"
         >
-          {isWorking ? `Đang chụp ${status.done}/${status.total}…` : '📸 Chụp tất cả'}
+          {isCapturing ? `Chụp ${captureStatus.done}/${captureStatus.total}…` : '📸 Chụp hết'}
+        </button>
+        <button
+          type="button"
+          onClick={() => void ocrAllRegions()}
+          disabled={isBusy}
+          className="rounded-md bg-brand-600 px-2 py-1 text-xs font-medium text-white hover:bg-brand-700 disabled:cursor-wait disabled:opacity-60"
+        >
+          {isReading ? `Đọc ${ocrStatus.done}/${ocrStatus.total}…` : '🔤 Đọc chữ hết'}
         </button>
       </div>
 
-      {status.kind === 'done' && (
-        <p className={`text-[11px] ${status.failed > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
-          Đã chụp {status.ok} vùng bằng {status.screenshots} lần chụp màn hình
-          {status.failed > 0 && ` · ${status.failed} vùng lỗi`}
+      <label className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+        Ngôn ngữ truyện
+        <select
+          value={sourceLang.value}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (isSourceLang(next)) void sourceLang.setValue(next);
+          }}
+          disabled={!sourceLang.isLoaded || isBusy}
+          className="rounded border border-slate-300 bg-white px-1 py-0.5 text-[11px]"
+        >
+          {SOURCE_LANGS.map((lang) => (
+            <option key={lang} value={lang}>
+              {SOURCE_LANG_INFO[lang].label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {captureStatus.kind === 'done' && captureStatus.failed > 0 && (
+        <p className="text-[11px] text-red-600">{captureStatus.failed} vùng chụp lỗi</p>
+      )}
+      {ocrStatus.kind === 'done' && (
+        <p className={`text-[11px] ${ocrStatus.failed > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+          Đã đọc chữ {ocrStatus.ok} vùng{ocrStatus.failed > 0 && ` · ${ocrStatus.failed} vùng lỗi`}
         </p>
       )}
 
-      <ul className="max-h-60 space-y-1 overflow-y-auto">
-        {regions.map((region, index) => {
-          const capture = captures[region.id];
-          const error = errors[region.id];
-          const isActive = region.id === activeRegionId;
-          return (
-            <li
-              key={region.id}
-              className={`flex items-center gap-2 rounded-md border p-1 ${
-                isActive ? 'border-amber-500 bg-amber-50' : 'border-slate-200'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => (capture !== undefined ? useRegions.getState().setPreview(region.id) : focusRegion(region))}
-                title={capture !== undefined ? 'Xem ảnh lớn' : 'Chưa chụp — bấm để tới vùng'}
-                className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded bg-slate-100 text-[10px] text-slate-400"
-              >
-                {capture !== undefined ? (
-                  <img src={capture.dataUrl} alt={`V${index + 1}`} className="max-h-full max-w-full object-contain" />
-                ) : (
-                  'chưa chụp'
-                )}
-              </button>
-
-              <button type="button" onClick={() => focusRegion(region)} className="min-w-0 flex-1 text-left">
-                <span className="block text-xs font-semibold text-slate-800">V{index + 1}</span>
-                <span className={`block truncate text-[11px] ${error ? 'text-red-600' : 'text-slate-500'}`} title={error}>
-                  {error ??
-                    (capture !== undefined
-                      ? `${capture.width}×${capture.height} px${capture.partial ? ' · ⚠ một phần' : ''}`
-                      : 'Bấm 📸 để chụp')}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void runCapture([region])}
-                disabled={isWorking}
-                aria-label={`Chụp lại V${index + 1}`}
-                title="Chụp vùng này"
-                className="rounded px-1 text-sm hover:bg-slate-100 disabled:opacity-40"
-              >
-                📸
-              </button>
-              <button
-                type="button"
-                onClick={() => useRegions.getState().removeRegion(region.id)}
-                disabled={isWorking}
-                aria-label={`Xoá V${index + 1}`}
-                title="Xoá vùng"
-                className="rounded px-1 text-sm text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
-              >
-                ✕
-              </button>
-            </li>
-          );
-        })}
+      <ul className="max-h-80 space-y-1 overflow-y-auto">
+        {regions.map((region, index) => (
+          <RegionItem key={region.id} region={region} order={index + 1} isBusy={isBusy} onFocus={focusRegion} />
+        ))}
       </ul>
     </div>
   );

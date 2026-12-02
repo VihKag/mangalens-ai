@@ -5,9 +5,9 @@
 
 ## Trạng thái hiện tại
 
-- **Phase:** 4 — OCR (Phase 3 HOÀN TẤT 2026-12-01)
-- **Bước vừa xong:** 4.4 — `bg:ocrImage` + store OCR + `runOcr` + setting ngôn ngữ truyện (Claude tự duyệt, đã commit)
-- **Bước tiếp theo:** 4.5 — Panel: nút "🔤 Đọc chữ", hiện chữ + độ tin cậy, sửa tay
+- **Phase:** 5 — AI Translation (Phase 4 HOÀN TẤT về code 2026-12-02; 4.6 bỏ qua theo yêu cầu user)
+- **Bước tiếp theo:** 5.1 — Backend `/translate` + provider Groq / Gemini
+- **Chế độ làm việc từ 2026-12-02:** user yêu cầu "làm các bước tiếp theo, bỏ qua phần kiểm thử" → không viết checklist thủ công / không kiểm chứng dài trên trình duyệt; vẫn chạy typecheck + unit test + build trước mỗi commit
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
 
@@ -145,7 +145,7 @@ mangalens-ai/
    │  │  │  ├─ captureActions.ts   # runCapture / captureAllRegions (nút + phím tắt dùng chung)
    │  │  │  ├─ ocrActions.ts       # runOcr / ocrAllRegions (chụp nếu thiếu → bg:ocrImage)
    │  │  │  ├─ useRegionShortcuts.ts # phím tắt trong trang
-   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates, RegionList, CaptureLightbox
+   │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates, RegionList, RegionItem, CaptureLightbox
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts, usePageImageStats.ts
    │  │  │  └─ components/        # BackendStatusBadge, PageImagesCard
@@ -265,8 +265,14 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 | 4.2 ✅ | `app/ocr/` (`types.py`: `OcrLine{text, score, box}`, `OcrResult`; `paddle_engine.py`: `PaddleOcrEngine.recognize(image, lang)` với lang ja/ko/zh → japan/korean/ch); `scripts/generate_ocr_samples.py` (5 bong bóng Pillow: JA ngang/dọc/nhỏ 14 px, KO, ZH + `samples.json` đáp án) → `test-pages/ocr-samples/`; `scripts/ocr_try.py` (1 ảnh hoặc `--samples`, `--upscale`, chấm % ký tự bằng Levenshtein + chuẩn hoá NFKC, 〜≡～); `/health` báo `ocr: installed`; `tests/test_ocr_engine.py` (bỏ qua nếu chưa có model). **Kết quả: 5/5 ảnh 100%, kể cả chữ dọc JA đúng thứ tự cột phải→trái; ~0.85 s/ảnh JA/ZH, ~1.3 s KO, 0.28 s ảnh nhỏ (CPU)** |
 | 4.3 ✅ | `app/api/ocr.py` (`POST /ocr`, D26; header `X-MangaLens-Client` khai báo lại để Swagger /docs gửi được; `openapi_extra` cho /docs hiện nút chọn file); `app/ocr/base.py` (`OcrEngine` Protocol), `app/ocr/decode.py` (cv2.imdecode, giới hạn 4096 px); `create_app(ocr_engine=…)` (D27); `tests/test_ocr_api.py` 9 test (8 engine giả + 1 PaddleOCR thật) → backend **19 test**. Server thật (curl): JA dọc 0.88–0.94 s, KO 1.27–1.34 s, ZH 0.87–0.92 s; **request đầu tiên sau khi bật server 3.1 s** (nạp model); /health trả 200 sau 6 ms trong lúc đang OCR |
 | 4.4 ✅ | Protocol: `SourceLang`, `OcrLine`, `OcrResult`, `bg:ocrImage`; `background/ocr.ts` (data URL → Blob → POST /ocr qua `backendFetch`, timeout 20 s, lỗi: chưa chạy / timeout / 404 cổng khác / 403 / `detail` của FastAPI / sai định dạng); `stores/ocr.ts` + `freshOcr` (D29); `content/ocrActions.ts` (`runOcr`: chụp vùng chưa có ảnh → OCR tuần tự → lưu kết quả/lỗi; `ocrAllRegions`); setting `sourceLang` + `SourceLangSelect` trong mục "Truyện" của options. Test: 7 unit test `ocr.test.ts` (fetch giả), 3 test `freshOcr`, 1 test tích hợp `ocr.integration.test.ts` với backend thật (bỏ qua nếu không có `MANGALENS_BACKEND_URL`) → **48 test + 1 tích hợp**; đã chạy tích hợp với backend 8010: JA dọc + KO đúng. UI dùng OCR làm ở 4.5 |
-| 4.5 | Panel: nút "🔤 Đọc chữ" theo vùng / tất cả, hiện text + độ tin cậy, sửa tay được |
-| 4.6 | Test chữ ngang/dọc JA, KO, ZH trên trang test + vài trang truyện thật; ghi số liệu độ chính xác và thời gian |
+| 4.5 ✅ | `RegionItem.tsx` (tách từ RegionList): nút 🔤 từng vùng, chữ OCR trong textarea sửa được (`stores/ocr.edits`, "↺ bản gốc OCR"), huy hiệu độ tin cậy trung bình (xanh ≥ 90 %, vàng ≥ 70 %, đỏ), số dòng + ms, lỗi OCR; RegionList: "📸 Chụp hết", "🔤 Đọc chữ hết" + tiến độ, chọn ngôn ngữ truyện ngay trong panel; phím Alt+Shift+O; panel rộng 320 px. 49 test |
+| 4.6 ⏭ | Bỏ qua theo yêu cầu user (2026-12-02). Chưa đo OCR trên ảnh truyện thật |
+
+### Tổng kết Phase 4
+
+**Kết quả:** backend Python (FastAPI, chỉ nghe 127.0.0.1, chặn trang web lạ) + PaddleOCR 3.7 đọc chữ Nhật (cả chữ dọc), Hàn, Trung; extension gửi ảnh vùng qua `bg:ocrImage` → `POST /ocr`, panel hiện chữ + độ tin cậy, sửa tay được. **Đầu ra Phase 4 = chữ của từng vùng** (`stores/ocr`: `edits[id] ?? results[id].result.text`) — đầu vào dịch ở Phase 5.
+
+**Luồng:** khoanh vùng → 🔤 → (chụp nếu thiếu) → bg:ocrImage → backend POST /ocr → PaddleOCR → lines → panel (sửa tay) → (Phase 5) dịch.
 
 ## Tiếp tục trong cuộc hội thoại mới
 

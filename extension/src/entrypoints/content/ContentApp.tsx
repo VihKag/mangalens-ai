@@ -69,7 +69,7 @@ export function ContentApp({ onClose }: ContentAppProps) {
       <div
         role="dialog"
         aria-label="MangaLens AI"
-        className="fixed right-4 bottom-4 z-[2147483647] max-h-[calc(100vh-32px)] w-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 font-sans text-sm text-slate-800 shadow-lg"
+        className="fixed right-4 bottom-4 z-[2147483647] max-h-[calc(100vh-32px)] w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 font-sans text-sm text-slate-800 shadow-lg"
       >
         <div className="flex items-center gap-2">
           <div

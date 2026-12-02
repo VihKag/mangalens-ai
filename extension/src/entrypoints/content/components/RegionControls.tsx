@@ -76,6 +76,7 @@ const SHORTCUT_HINTS: readonly (readonly [string, string])[] = [
   ['Alt+Shift+L', 'Mở panel trên trang'],
   ['Alt+Shift+R', 'Bật / tắt khoanh vùng'],
   ['Alt+Shift+C', 'Chụp tất cả vùng'],
+  ['Alt+Shift+O', 'Đọc chữ tất cả vùng'],
   ['Delete', 'Xoá vùng đang chỉnh'],
   ['← ↑ → ↓', 'Dịch vùng 1 px (Shift: 10 px)'],
   ['Esc', 'Đóng ảnh lớn / huỷ vùng đang kéo / thoát'],

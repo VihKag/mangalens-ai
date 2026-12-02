@@ -7,6 +7,7 @@ import { enterRegionMode } from '@/stores/interactionMode';
 import { useRegions } from '@/stores/regions';
 
 import { captureAllRegions } from './captureActions';
+import { ocrAllRegions } from './ocrActions';
 
 /** Đang gõ chữ (ô input, textarea, vùng soạn thảo) → không bắt phím tắt. */
 function isTyping(event: KeyboardEvent): boolean {
@@ -26,6 +27,9 @@ function runAction(action: ShortcutAction): void {
     case 'capture-all':
       void captureAllRegions();
       return;
+    case 'ocr-all':
+      void ocrAllRegions();
+      return;
     case 'delete-active':
       if (store.activeRegionId !== null) store.removeRegion(store.activeRegionId);
       return;
@@ -43,7 +47,7 @@ function runAction(action: ShortcutAction): void {
 
 /**
  * Phím tắt trong trang khi panel đang mở (Phase 3.6):
- *   Alt+Shift+R  bật/tắt khoanh vùng      Alt+Shift+C  chụp tất cả
+ *   Alt+Shift+R  bật/tắt khoanh vùng      Alt+Shift+C  chụp tất cả     Alt+Shift+O  đọc chữ tất cả
  *   Delete       xoá vùng đang chỉnh       ← ↑ → ↓      dịch vùng 1 px (Shift: 10 px)
  */
 export function useRegionShortcuts(): void {

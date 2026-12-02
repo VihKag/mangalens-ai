@@ -22,6 +22,12 @@ describe('matchShortcut', () => {
     });
   });
 
+  it('Alt+Shift+O đọc chữ tất cả vùng', () => {
+    expect(matchShortcut(key({ code: 'KeyO', key: 'O', altKey: true, shiftKey: true }), idle)).toEqual({
+      type: 'ocr-all',
+    });
+  });
+
   it('Ctrl / Cmd → luôn bỏ qua (để trình duyệt xử lý)', () => {
     expect(matchShortcut(key({ code: 'KeyC', key: 'c', ctrlKey: true }), editing)).toBeNull();
     expect(matchShortcut(key({ code: 'KeyR', key: 'r', altKey: true, shiftKey: true, metaKey: true }), idle)).toBeNull();
