@@ -6,7 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 5 — AI Translation (Phase 4 HOÀN TẤT về code 2026-12-02; 4.6 bỏ qua theo yêu cầu user)
-- **Bước tiếp theo:** 5.1 — Backend `/translate` + provider Groq / Gemini
+- **Bước vừa xong:** 5.1–5.2 — Backend `POST /translate`, provider Groq → Gemini, prompt (đã commit)
+- **Bước tiếp theo:** 5.3 — Extension: `bg:translate` + cache + từ điển tên riêng
 - **Chế độ làm việc từ 2026-12-02:** user yêu cầu "làm các bước tiếp theo, bỏ qua phần kiểm thử" → không viết checklist thủ công / không kiểm chứng dài trên trình duyệt; vẫn chạy typecheck + unit test + build trước mỗi commit
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
@@ -48,6 +49,8 @@ Quyết định phát sinh trong Phase 1–3:
 | D27 | `OcrEngine` Protocol + engine đặt trong `app.state`, `create_app(ocr_engine=…)`; OCR chạy qua `run_in_threadpool`, engine khoá `_predict_lock` (1 ảnh mỗi lúc) | Test API dùng engine giả (nhanh, không cần model); server vẫn trả /health trong lúc OCR; pipeline Paddle không đảm bảo an toàn đa luồng |
 | D28 | OCR từ extension: content → `bg:ocrImage {dataUrl, lang}` → background `backendFetch` POST /ocr (timeout 20 s, mọi lỗi → câu tiếng Việt), kiểm tra hình dạng JSON (`isOcrResult`) trước khi tin | D5; request đầu ~3 s; không tin dữ liệu từ mạng |
 | D29 | Kết quả OCR lưu ở `stores/ocr.ts` kèm `capturedAt` của ảnh đã dùng; `freshOcr()` bỏ kết quả nếu ảnh chụp đã đổi | Vùng di chuyển → ảnh cũ bị xoá → OCR cũ hết đúng, mà không cần store vùng gọi sang store OCR |
+| D30 | Dịch: `POST /translate` nhận NHIỀU vùng một lần `{lang, style, items[{id,text}], glossary, context}` → `{items[{id,translation}], provider, model, elapsedMs}`; provider `GroqProvider` (OpenAI-compatible, mặc định `openai/gpt-oss-120b`, `response_format: json_object`) → `GeminiProvider` (`gemini-2.5-flash`, `responseMimeType: application/json`, key trong header); KHÔNG có DeepSeek; key đọc từ `backend/.env` (loader tự viết, không commit); HTTP bằng urllib (không thêm dependency) | Zero budget; ít request/phút trên free tier; AI thấy cả mạch hội thoại; model lấy theo dự án MultiAgent đang chạy được |
+| D31 | Lỗi 429/5xx/mạng → thử provider kế; JSON hỏng/thiếu id → hỏi lại 1 lần cùng provider; không có key → 503 kèm hướng dẫn | R5/R6 ở Phase 0 |
 | D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
 ## Phiên bản (lock thực tế)
@@ -256,6 +259,12 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 ```
 
 **Kiểm thử:** 34 unit test (geometry, coordinates, crop, dataUrl, shortcuts); preview dùng ảnh chụp giả mã hoá toạ độ để chứng minh cắt đúng từng pixel.
+
+## Phase 5 — Dịch AI
+
+| Bước | Nội dung |
+|---|---|
+| 5.1–5.2 ✅ | `backend/app/env.py` (đọc `.env`), `.env.example`; `app/translate/` (`types.py`, `prompts.py` — 5 phong cách, quy tắc xưng hô, từ điển bắt buộc, context_before, JSON id; `providers.py` — Groq/Gemini qua urllib, `ProviderError(retryable)`; `service.py` — `Translator` chuỗi provider + `parse_translations` chịu được ```json``` và chữ thừa); `app/api/translate.py` (validation: ≤ 50 mục, ≤ 2000 ký tự/mục, mục rỗng không gửi AI); `/health` thêm `translators`; `truststore` kích hoạt trong main.py; 12 test mới (provider giả) → backend **31 test**. CHƯA gọi LLM thật (chưa có key trong `backend/.env`) |
 
 ## Phase 4 — OCR
 

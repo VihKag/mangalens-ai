@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.ocr.types import Lang, OcrLine, OcrResult
 from app.security import CLIENT_HEADER, CLIENT_HEADER_VALUE
+from app.translate.service import Translator
 
 BASE_URL = "http://127.0.0.1:8000"
 SAMPLES_DIR = Path(__file__).resolve().parents[2] / "test-pages" / "ocr-samples"
@@ -58,7 +59,7 @@ def fake() -> FakeEngine:
 
 @pytest.fixture
 def client(fake: FakeEngine) -> TestClient:
-    return TestClient(create_app(ocr_engine=fake), base_url=BASE_URL)
+    return TestClient(create_app(ocr_engine=fake, translator=Translator([])), base_url=BASE_URL)
 
 
 def test_ocr_returns_camel_case_json(client: TestClient, fake: FakeEngine) -> None:
