@@ -8,6 +8,7 @@ import { isValidBackendUrl } from '@/lib/backendUrl';
 import {
   backendUrlItem,
   displayModeItem,
+  glossaryItem,
   resetAllSettings,
   sourceLangItem,
   translationStyleItem,
@@ -16,6 +17,7 @@ import { isDisplayMode, isSourceLang, isTranslationStyle } from '@/types/setting
 
 import { BackendUrlField } from './components/BackendUrlField';
 import { DisplayModeField } from './components/DisplayModeField';
+import { GlossaryField } from './components/GlossaryField';
 import { SettingsSection } from './components/SettingsSection';
 
 /**
@@ -27,6 +29,7 @@ function App() {
   const displayMode = useStorageItem(displayModeItem, isDisplayMode);
   const backendUrl = useStorageItem(backendUrlItem, isValidBackendUrl);
   const sourceLang = useStorageItem(sourceLangItem, isSourceLang);
+  const glossary = useStorageItem(glossaryItem);
   const [resetError, setResetError] = useState<string | null>(null);
 
   const isLoaded = style.isLoaded && displayMode.isLoaded && backendUrl.isLoaded && sourceLang.isLoaded;
@@ -66,6 +69,13 @@ function App() {
           onChange={(next) => void style.setValue(next)}
           disabled={!isLoaded}
         />
+      </SettingsSection>
+
+      <SettingsSection
+        title="Từ điển"
+        description="AI luôn dịch các tên / thuật ngữ này đúng như bạn ghi — giữ tên nhân vật nhất quán giữa các chương."
+      >
+        <GlossaryField value={glossary.value} onSave={glossary.setValue} disabled={!glossary.isLoaded} />
       </SettingsSection>
 
       <SettingsSection title="Hiển thị" description="Bản dịch xuất hiện như thế nào trên trang.">

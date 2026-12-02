@@ -98,6 +98,34 @@ export interface OcrImageRequest {
   lang: SourceLang;
 }
 
+/** Phong cách dịch — trùng với types/settings.ts và backend (Style). */
+export type TranslationStyleName = 'natural' | 'casual' | 'formal' | 'literal' | 'manga';
+
+export interface GlossaryEntry {
+  source: string;
+  target: string;
+  note?: string;
+}
+
+/** Yêu cầu dịch (Phase 5.3). Các mục theo THỨ TỰ ĐỌC; `id` = id vùng. */
+export interface TranslateRequest {
+  lang: SourceLang;
+  style: TranslationStyleName;
+  items: { id: string; text: string }[];
+  /** Vài câu gốc ngay trước các mục này — để AI hiểu ngữ cảnh khi chỉ dịch 1 vùng. */
+  context?: string[];
+  /** true = bỏ qua cache, bắt AI dịch lại (nút ↻). */
+  force?: boolean;
+}
+
+export interface TranslateResult {
+  items: { id: string; translation: string; fromCache: boolean }[];
+  /** Provider đã dịch các mục KHÔNG lấy từ cache ("cache" nếu tất cả từ cache). */
+  provider: string;
+  model: string;
+  elapsedMs: number;
+}
+
 export interface ProtocolMap {
   'bg:healthCheck': { request: undefined; response: HealthCheckResult };
   'bg:activateTab': { request: { tabId: number }; response: ActivateTabResult };
@@ -105,6 +133,8 @@ export interface ProtocolMap {
   'bg:captureRegions': { request: CaptureRegionsRequest; response: CaptureRegionsResult };
   /** Content gửi ảnh vùng: background chuyển lên backend POST /ocr (quyết định D5). */
   'bg:ocrImage': { request: OcrImageRequest; response: OcrResult };
+  /** Dịch chữ các vùng: background tra cache, phần còn lại gửi backend POST /translate. */
+  'bg:translate': { request: TranslateRequest; response: TranslateResult };
 
   'content:ping': { request: undefined; response: { ready: true } };
   'content:show': { request: undefined; response: undefined };

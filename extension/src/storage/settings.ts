@@ -41,6 +41,15 @@ export const sourceLangItem = storage.defineItem<SourceLang>('sync:sourceLang', 
   version: 1,
 });
 
+/**
+ * Từ điển tên riêng (văn bản, xem lib/glossary.ts). Lưu ở `local:` (≈10 MB) chứ không
+ * phải `sync:` (8 KB/mục) vì từ điển có thể dài.
+ */
+export const glossaryItem = storage.defineItem<string>('local:glossary', {
+  fallback: '',
+  version: 1,
+});
+
 /** Xoá toàn bộ settings → mọi item quay về `fallback`. */
 export async function resetAllSettings(): Promise<void> {
   await Promise.all([
