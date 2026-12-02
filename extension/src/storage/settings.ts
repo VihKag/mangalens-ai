@@ -11,8 +11,10 @@
 import { storage } from '#imports';
 
 import { DEFAULT_BACKEND_URL } from '@/lib/backendUrl';
+import type { SourceLang } from '@/messaging/protocol';
 import {
   DEFAULT_DISPLAY_MODE,
+  DEFAULT_SOURCE_LANG,
   DEFAULT_TRANSLATION_STYLE,
   type DisplayMode,
   type TranslationStyle,
@@ -34,11 +36,17 @@ export const backendUrlItem = storage.defineItem<string>('sync:backendUrl', {
   version: 1,
 });
 
+export const sourceLangItem = storage.defineItem<SourceLang>('sync:sourceLang', {
+  fallback: DEFAULT_SOURCE_LANG,
+  version: 1,
+});
+
 /** Xoá toàn bộ settings → mọi item quay về `fallback`. */
 export async function resetAllSettings(): Promise<void> {
   await Promise.all([
     translationStyleItem.removeValue(),
     displayModeItem.removeValue(),
     backendUrlItem.removeValue(),
+    sourceLangItem.removeValue(),
   ]);
 }

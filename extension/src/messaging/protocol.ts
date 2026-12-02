@@ -72,11 +72,39 @@ export interface CaptureRegionsResult {
   crops: CroppedImage[];
 }
 
+/** Ngôn ngữ chữ trong ảnh — khớp với backend (`?lang=` của POST /ocr). */
+export type SourceLang = 'ja' | 'ko' | 'zh';
+
+/** Một dòng chữ OCR đọc được (Phase 4.4). `box` = [x1, y1, x2, y2] theo pixel ảnh gửi lên. */
+export interface OcrLine {
+  text: string;
+  score: number;
+  box: [number, number, number, number];
+}
+
+/** Đúng định dạng JSON mà backend trả ở POST /ocr (backend/app/api/ocr.py). */
+export interface OcrResult {
+  lang: SourceLang;
+  engine: string;
+  text: string;
+  elapsedMs: number;
+  image: { width: number; height: number };
+  lines: OcrLine[];
+}
+
+export interface OcrImageRequest {
+  /** Ảnh vùng (PNG data URL — chính là ảnh chụp ở Phase 3). */
+  dataUrl: string;
+  lang: SourceLang;
+}
+
 export interface ProtocolMap {
   'bg:healthCheck': { request: undefined; response: HealthCheckResult };
   'bg:activateTab': { request: { tabId: number }; response: ActivateTabResult };
   /** Content gửi: background chụp tab của người gửi MỘT lần và cắt từng vùng. */
   'bg:captureRegions': { request: CaptureRegionsRequest; response: CaptureRegionsResult };
+  /** Content gửi ảnh vùng: background chuyển lên backend POST /ocr (quyết định D5). */
+  'bg:ocrImage': { request: OcrImageRequest; response: OcrResult };
 
   'content:ping': { request: undefined; response: { ready: true } };
   'content:show': { request: undefined; response: undefined };

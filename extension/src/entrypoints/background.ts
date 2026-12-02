@@ -3,6 +3,7 @@ import { browser } from 'wxt/browser';
 import { activateTab } from '@/background/activateTab';
 import { captureRegions } from '@/background/captureRegion';
 import { checkBackendHealth } from '@/background/healthCheck';
+import { ocrImage } from '@/background/ocr';
 import { registerHandlers } from '@/messaging/core';
 
 /** Tên lệnh phím tắt — phải khớp với `commands` trong wxt.config.ts. */
@@ -22,6 +23,7 @@ export default defineBackground(() => {
     'bg:activateTab': ({ tabId }) => activateTab(tabId),
     // sender.tab = tab của content script gửi yêu cầu → chụp đúng cửa sổ đó.
     'bg:captureRegions': (request, sender) => captureRegions(request, sender),
+    'bg:ocrImage': (request) => ocrImage(request),
   });
 
   // Phím tắt kích hoạt trực tiếp (không mở popup). Nhấn phím tắt cũng cấp activeTab.

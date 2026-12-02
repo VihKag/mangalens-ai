@@ -3,6 +3,7 @@
  * File này chỉ chứa type + hằng số — KHÔNG gọi API của Chrome,
  * nên dùng được ở mọi nơi (popup, options, content, background).
  */
+import type { SourceLang } from '@/messaging/protocol';
 
 /** Danh sách phong cách dịch. `as const` giúp TypeScript hiểu đây là tuple cố định. */
 export const TRANSLATION_STYLES = ['natural', 'casual', 'formal', 'literal', 'manga'] as const;
@@ -52,4 +53,19 @@ export const DISPLAY_MODE_INFO: Record<DisplayMode, { label: string; hint: strin
 
 export function isDisplayMode(value: unknown): value is DisplayMode {
   return typeof value === 'string' && (DISPLAY_MODES as readonly string[]).includes(value);
+}
+
+/** Ngôn ngữ chữ trong truyện (đầu vào OCR, Phase 4.4). */
+export const SOURCE_LANGS: readonly SourceLang[] = ['ja', 'ko', 'zh'];
+
+export const DEFAULT_SOURCE_LANG: SourceLang = 'ja';
+
+export const SOURCE_LANG_INFO: Record<SourceLang, { label: string; hint: string }> = {
+  ja: { label: 'Tiếng Nhật (manga)', hint: 'Đọc được cả chữ dọc.' },
+  ko: { label: 'Tiếng Hàn (manhwa / webtoon)', hint: 'Hangul.' },
+  zh: { label: 'Tiếng Trung (manhua)', hint: 'Giản thể và phồn thể.' },
+};
+
+export function isSourceLang(value: unknown): value is SourceLang {
+  return typeof value === 'string' && (SOURCE_LANGS as readonly string[]).includes(value);
 }

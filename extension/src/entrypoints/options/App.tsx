@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { BrandHeader } from '@/components/BrandHeader';
+import { SourceLangSelect } from '@/components/settings/SourceLangSelect';
 import { StyleSelect } from '@/components/settings/StyleSelect';
 import { useStorageItem } from '@/hooks/useStorageItem';
 import { isValidBackendUrl } from '@/lib/backendUrl';
@@ -8,9 +9,10 @@ import {
   backendUrlItem,
   displayModeItem,
   resetAllSettings,
+  sourceLangItem,
   translationStyleItem,
 } from '@/storage/settings';
-import { isDisplayMode, isTranslationStyle } from '@/types/settings';
+import { isDisplayMode, isSourceLang, isTranslationStyle } from '@/types/settings';
 
 import { BackendUrlField } from './components/BackendUrlField';
 import { DisplayModeField } from './components/DisplayModeField';
@@ -24,10 +26,11 @@ function App() {
   const style = useStorageItem(translationStyleItem, isTranslationStyle);
   const displayMode = useStorageItem(displayModeItem, isDisplayMode);
   const backendUrl = useStorageItem(backendUrlItem, isValidBackendUrl);
+  const sourceLang = useStorageItem(sourceLangItem, isSourceLang);
   const [resetError, setResetError] = useState<string | null>(null);
 
-  const isLoaded = style.isLoaded && displayMode.isLoaded && backendUrl.isLoaded;
-  const storageError = style.error ?? displayMode.error ?? backendUrl.error ?? resetError;
+  const isLoaded = style.isLoaded && displayMode.isLoaded && backendUrl.isLoaded && sourceLang.isLoaded;
+  const storageError = style.error ?? displayMode.error ?? backendUrl.error ?? sourceLang.error ?? resetError;
 
   async function handleReset() {
     if (!window.confirm('Khôi phục toàn bộ cài đặt về mặc định?')) return;
@@ -48,6 +51,14 @@ function App() {
           {storageError}
         </p>
       )}
+
+      <SettingsSection title="Truyện" description="Ngôn ngữ chữ trong ảnh — OCR cần biết để chọn đúng model.">
+        <SourceLangSelect
+          value={sourceLang.value}
+          onChange={(next) => void sourceLang.setValue(next)}
+          disabled={!isLoaded}
+        />
+      </SettingsSection>
 
       <SettingsSection title="Bản dịch" description="Áp dụng cho các lần dịch tiếp theo.">
         <StyleSelect

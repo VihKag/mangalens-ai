@@ -6,8 +6,8 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 4 — OCR (Phase 3 HOÀN TẤT 2026-12-01)
-- **Bước vừa xong:** 4.3 — `POST /ocr?lang=` (Claude tự duyệt, đã commit)
-- **Bước tiếp theo:** 4.4 — Message `bg:ocrRegion`: background gửi ảnh vùng tới backend
+- **Bước vừa xong:** 4.4 — `bg:ocrImage` + store OCR + `runOcr` + setting ngôn ngữ truyện (Claude tự duyệt, đã commit)
+- **Bước tiếp theo:** 4.5 — Panel: nút "🔤 Đọc chữ", hiện chữ + độ tin cậy, sửa tay
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
 
@@ -46,6 +46,8 @@ Quyết định phát sinh trong Phase 1–3:
 | D25 | KHÔNG phóng to ảnh vùng trước OCR (mặc định) | Thử ×2 trên ảnh mẫu: độ chính xác vẫn 100% nhưng chậm 2–3 lần (KO 1.26 s → 3.57 s). Xem lại ở 4.6 với ảnh truyện thật |
 | D26 | `POST /ocr?lang=ja\|ko\|zh`: body = bytes ảnh (`Content-Type: image/png\|jpeg\|webp`), KHÔNG multipart; JSON camelCase `{lang, engine, text, elapsedMs, image{width,height}, lines[{text, score, box[x1,y1,x2,y2]}]}`; giới hạn 10 MB và cạnh 4096 px; lỗi 400/413/415/422 | Không cần python-multipart; phía extension chỉ `fetch(url, {body: blob})`; camelCase khớp TypeScript |
 | D27 | `OcrEngine` Protocol + engine đặt trong `app.state`, `create_app(ocr_engine=…)`; OCR chạy qua `run_in_threadpool`, engine khoá `_predict_lock` (1 ảnh mỗi lúc) | Test API dùng engine giả (nhanh, không cần model); server vẫn trả /health trong lúc OCR; pipeline Paddle không đảm bảo an toàn đa luồng |
+| D28 | OCR từ extension: content → `bg:ocrImage {dataUrl, lang}` → background `backendFetch` POST /ocr (timeout 20 s, mọi lỗi → câu tiếng Việt), kiểm tra hình dạng JSON (`isOcrResult`) trước khi tin | D5; request đầu ~3 s; không tin dữ liệu từ mạng |
+| D29 | Kết quả OCR lưu ở `stores/ocr.ts` kèm `capturedAt` của ảnh đã dùng; `freshOcr()` bỏ kết quả nếu ảnh chụp đã đổi | Vùng di chuyển → ảnh cũ bị xoá → OCR cũ hết đúng, mà không cần store vùng gọi sang store OCR |
 | D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
 ## Phiên bản (lock thực tế)
@@ -85,7 +87,7 @@ Quyết định phát sinh trong Phase 1–3:
 | 1.8 | Typed messaging; background: `bg:healthCheck`, `bg:activateTab`; phím tắt Alt+Shift+L; badge lỗi |
 | 1.9 | `npm run check`, README, `docs/TEST-CHECKLIST.md`, tổng kết này |
 
-**Settings hiện có** (`chrome.storage.sync`): `translationStyle` (natural|casual|formal|literal|manga), `displayMode` (popup|inImage), `backendUrl` (mặc định `http://127.0.0.1:8000`).
+**Settings hiện có** (`chrome.storage.sync`): `translationStyle` (natural|casual|formal|literal|manga), `displayMode` (popup|inImage), `backendUrl` (mặc định `http://127.0.0.1:8000`), `sourceLang` (ja|ko|zh, mặc định ja — từ 4.4).
 
 **Message hiện có** (`src/messaging/protocol.ts`):
 
@@ -93,6 +95,7 @@ Quyết định phát sinh trong Phase 1–3:
 |---|---|---|
 | `bg:healthCheck` | popup → background | — → `{status, url, latencyMs?, error?}` |
 | `bg:activateTab` | popup → background | `{tabId}` → `{action: 'injected' \| 'shown'}` |
+| `bg:ocrImage` | content → background | `{dataUrl, lang}` → `OcrResult {lang, engine, text, elapsedMs, image, lines[{text, score, box}]}` (gọi backend POST /ocr) |
 | `bg:captureRegions` | content → background | `{rects[] (CSS px), viewportWidth}` → `{scale, crops[]: {dataUrl (PNG), width, height}}` — 1 lần chụp, nhiều mảnh |
 | `content:ping` | background → content | — → `{ready: true}` |
 | `content:show` | background → content | — → — |
@@ -140,6 +143,7 @@ mangalens-ai/
    │  │  │  ├─ pageImageStats.ts   # trả lời content:getImageStats
    │  │  │  ├─ regionCapture.ts    # gom vùng theo màn hình, cuộn, giấu UI, gửi bg:captureRegions
    │  │  │  ├─ captureActions.ts   # runCapture / captureAllRegions (nút + phím tắt dùng chung)
+   │  │  │  ├─ ocrActions.ts       # runOcr / ocrAllRegions (chụp nếu thiếu → bg:ocrImage)
    │  │  │  ├─ useRegionShortcuts.ts # phím tắt trong trang
    │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates, RegionList, CaptureLightbox
    │  │  ├─ popup/
@@ -148,13 +152,13 @@ mangalens-ai/
    │  │  └─ options/               # tab riêng (manifest.open_in_tab)
    │  │     ├─ index.html, main.tsx, App.tsx
    │  │     └─ components/         # SettingsSection, DisplayModeField, BackendUrlField
-   │  ├─ background/               # activateTab.ts, healthCheck.ts (+test), captureRegion.ts, backendClient.ts
+   │  ├─ background/               # activateTab.ts, healthCheck.ts, captureRegion.ts, backendClient.ts, ocr.ts (+ test, + integration test)
    │  ├─ features/image-detection/ # types.ts, scanImages.ts, imageRegistry.ts, watchImages.ts, trackVisibility.ts, pixelAccess.ts
    │  ├─ features/image-selection/ # pickMode.ts, hitTest.ts, visibleRect.ts
    │  ├─ features/region-selection/ # regionMode.ts, geometry.ts, coordinates.ts, crop.ts, shortcuts.ts (+ *.test.ts)
-   │  ├─ stores/                   # Zustand: imageSelection.ts, imageScan.ts, regions.ts, captureJob.ts; interactionMode.ts (chuyển chế độ)
+   │  ├─ stores/                   # Zustand: imageSelection.ts, imageScan.ts, regions.ts, captureJob.ts, ocr.ts (+test); interactionMode.ts
    │  ├─ messaging/                # protocol.ts (hợp đồng), core.ts (send/register)
-   │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx
+   │  ├─ components/               # BrandHeader.tsx, settings/StyleSelect.tsx, settings/SourceLangSelect.tsx
    │  ├─ hooks/useStorageItem.ts   # React ↔ WXT storage item
    │  ├─ lib/                      # backendUrl.ts, contentScript.ts, scheduler.ts, dataUrl.ts (+ test)
    │  ├─ storage/settings.ts       # storage items + resetAllSettings
@@ -260,7 +264,7 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 | 4.1 ✅ | `backend/`: venv Python 3.12 (máy đã có sẵn 3.12.10), FastAPI app factory `create_app()`, `GET /health` → `{status, service, version, ocr}`, `python -m app [--port]`; `app/security.py` (header bắt buộc + TrustedHost, không CORS — D22); 8 test pytest; extension: `background/backendClient.ts` (`backendFetch` gắn header), `healthCheck` kiểm `service` (D23) + 4 test Vitest (38 tổng), popup hiện version backend; fake-backend/health thêm `service`. Kiểm chứng server thật cổng 8010: /health 200, thiếu header 403, Host evil.com 400, /docs 200, trang lạ fetch bị chặn |
 | 4.2 ✅ | `app/ocr/` (`types.py`: `OcrLine{text, score, box}`, `OcrResult`; `paddle_engine.py`: `PaddleOcrEngine.recognize(image, lang)` với lang ja/ko/zh → japan/korean/ch); `scripts/generate_ocr_samples.py` (5 bong bóng Pillow: JA ngang/dọc/nhỏ 14 px, KO, ZH + `samples.json` đáp án) → `test-pages/ocr-samples/`; `scripts/ocr_try.py` (1 ảnh hoặc `--samples`, `--upscale`, chấm % ký tự bằng Levenshtein + chuẩn hoá NFKC, 〜≡～); `/health` báo `ocr: installed`; `tests/test_ocr_engine.py` (bỏ qua nếu chưa có model). **Kết quả: 5/5 ảnh 100%, kể cả chữ dọc JA đúng thứ tự cột phải→trái; ~0.85 s/ảnh JA/ZH, ~1.3 s KO, 0.28 s ảnh nhỏ (CPU)** |
 | 4.3 ✅ | `app/api/ocr.py` (`POST /ocr`, D26; header `X-MangaLens-Client` khai báo lại để Swagger /docs gửi được; `openapi_extra` cho /docs hiện nút chọn file); `app/ocr/base.py` (`OcrEngine` Protocol), `app/ocr/decode.py` (cv2.imdecode, giới hạn 4096 px); `create_app(ocr_engine=…)` (D27); `tests/test_ocr_api.py` 9 test (8 engine giả + 1 PaddleOCR thật) → backend **19 test**. Server thật (curl): JA dọc 0.88–0.94 s, KO 1.27–1.34 s, ZH 0.87–0.92 s; **request đầu tiên sau khi bật server 3.1 s** (nạp model); /health trả 200 sau 6 ms trong lúc đang OCR |
-| 4.4 | Message `bg:ocrRegion` (background gọi backend — quyết định D5), timeout, lỗi "backend chưa chạy" rõ ràng |
+| 4.4 ✅ | Protocol: `SourceLang`, `OcrLine`, `OcrResult`, `bg:ocrImage`; `background/ocr.ts` (data URL → Blob → POST /ocr qua `backendFetch`, timeout 20 s, lỗi: chưa chạy / timeout / 404 cổng khác / 403 / `detail` của FastAPI / sai định dạng); `stores/ocr.ts` + `freshOcr` (D29); `content/ocrActions.ts` (`runOcr`: chụp vùng chưa có ảnh → OCR tuần tự → lưu kết quả/lỗi; `ocrAllRegions`); setting `sourceLang` + `SourceLangSelect` trong mục "Truyện" của options. Test: 7 unit test `ocr.test.ts` (fetch giả), 3 test `freshOcr`, 1 test tích hợp `ocr.integration.test.ts` với backend thật (bỏ qua nếu không có `MANGALENS_BACKEND_URL`) → **48 test + 1 tích hợp**; đã chạy tích hợp với backend 8010: JA dọc + KO đúng. UI dùng OCR làm ở 4.5 |
 | 4.5 | Panel: nút "🔤 Đọc chữ" theo vùng / tất cả, hiện text + độ tin cậy, sửa tay được |
 | 4.6 | Test chữ ngang/dọc JA, KO, ZH trên trang test + vài trang truyện thật; ghi số liệu độ chính xác và thời gian |
 

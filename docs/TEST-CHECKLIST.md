@@ -224,6 +224,12 @@ Backend đang chạy (`.venv\Scripts\python -m app --port 8010`), PowerShell ở
 - [ ] T5. Tắt rồi bật lại backend → request đầu tiên mất ~3 s, các lần sau < 1.5 s.
 - [ ] T6. `.venv\Scripts\python -m pytest` → `19 passed`.
 
+### U. Extension ↔ backend OCR (4.4)
+- [ ] U1. `cd extension` → `npm run check` → `Tests 48 passed | 1 skipped`.
+- [ ] U2. Bật backend (`.venv\Scripts\python -m app --port 8010`), rồi trong PowerShell ở thư mục `extension`: `$env:MANGALENS_BACKEND_URL = "http://127.0.0.1:8010"; npx vitest run src/background/ocr.integration.test.ts` → `1 passed`; cửa sổ backend có 2 dòng `POST /ocr?lang=ja|ko … 200 OK`.
+- [ ] U3. ⚙ Cài đặt → mục **Truyện** → chọn "Tiếng Hàn" → đóng/mở lại trang → vẫn là Tiếng Hàn. "Khôi phục mặc định" → về Tiếng Nhật.
+- (Nút "Đọc chữ" trên panel có ở 4.5 — khi đó test OCR từ trang truyện thật.)
+
 ### Ghi chú kết quả
 | Mục | Kết quả | Ghi chú |
 |---|---|---|
