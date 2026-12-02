@@ -5,7 +5,11 @@
  *   2. Gửi chữ (bản sửa tay nếu có) của các vùng theo THỨ TỰ ĐỌC qua bg:translate.
  *      Dịch một vùng lẻ → kèm tối đa 5 câu gốc của các vùng đứng trước làm ngữ cảnh.
  *   3. Lưu bản dịch (kèm chữ gốc đã dùng) vào stores/translation.ts.
+ *
+ * Phase 9.2: vùng nhiều bong bóng (chữ gốc có nhiều đoạn cách dòng trống) → mỗi đoạn một mục
+ * `vùng#i`, bản dịch các đoạn nối lại bằng dòng trống (features/translation-overlay/blocks.ts).
  */
+import { collapseResults, expandItems } from '@/features/translation-overlay/blocks';
 import { sendToBackground } from '@/messaging/core';
 import { sourceLangItem, translationStyleItem } from '@/storage/settings';
 import { freshOcr, useOcr } from '@/stores/ocr';
@@ -58,20 +62,23 @@ export async function runTranslate(regionIds: readonly string[], options: { forc
     const result = await sendToBackground('bg:translate', {
       lang: isSourceLang(lang) ? lang : 'ja',
       style: isTranslationStyle(style) ? style : 'natural',
-      items,
+      items: expandItems(items),
       context,
       ...(options.force === true && { force: true }),
     });
-    const sourceById = new Map(items.map((item) => [item.id, item.text]));
+    const merged = collapseResults(
+      items.map((item) => item.id),
+      result.items,
+    );
     let ok = 0;
-    for (const item of result.items) {
-      const sourceText = sourceById.get(item.id);
-      if (sourceText === undefined) continue;
+    for (const item of items) {
+      const translated = merged.get(item.id);
+      if (translated === undefined) continue;
       useTranslation.getState().setResult(item.id, {
-        translation: item.translation,
-        sourceText,
-        provider: item.fromCache ? 'cache' : result.provider,
-        fromCache: item.fromCache,
+        translation: translated.translation,
+        sourceText: item.text,
+        provider: translated.fromCache ? 'cache' : result.provider,
+        fromCache: translated.fromCache,
       });
       ok += 1;
     }

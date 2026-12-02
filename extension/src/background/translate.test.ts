@@ -4,11 +4,11 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { glossaryItem } from '@/storage/settings';
 
 import { CLIENT_HEADER } from './backendClient';
-import { translate } from './translate';
+import { MAX_ITEMS_PER_REQUEST, translate } from './translate';
 
 interface Call {
   url: string;
-  body: { items: { id: string; text: string }[]; glossary: unknown[]; style: string; lang: string };
+  body: { items: { id: string; text: string }[]; glossary: unknown[]; style: string; lang: string; context: string[] };
   headers: Headers;
 }
 
@@ -50,6 +50,19 @@ const REQUEST = {
 };
 
 describe('translate', () => {
+  it('nhiều mục hơn giới hạn → chia lô, lô sau mang ngữ cảnh từ lô trước', async () => {
+    const calls = mockBackend();
+    const count = MAX_ITEMS_PER_REQUEST + 3;
+    const items = Array.from({ length: count }, (_, i) => ({ id: `r#${i}`, text: `câu ${i}` }));
+    const result = await translate({ lang: 'ja', style: 'natural', items, context: ['trước'] });
+
+    expect(calls.map((call) => call.body.items.length)).toEqual([MAX_ITEMS_PER_REQUEST, 3]);
+    expect(calls[0]?.body.context).toEqual(['trước']);
+    expect(calls[1]?.body.context).toEqual(['câu 35', 'câu 36', 'câu 37', 'câu 38', 'câu 39']);
+    expect(result.items).toHaveLength(count);
+    expect(result.items[count - 1]).toEqual({ id: `r#${count - 1}`, translation: `VI:câu ${count - 1}`, fromCache: false });
+  });
+
   it('gửi một lần các mục có chữ (đúng thứ tự), mục rỗng trả ""', async () => {
     const calls = mockBackend();
     const result = await translate(REQUEST);

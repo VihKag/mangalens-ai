@@ -2,6 +2,7 @@ import { getImageElement } from '@/features/image-detection/imageRegistry';
 import { getVisibleBox } from '@/features/image-selection/visibleRect';
 import { useEffect } from 'react';
 
+import { blockTexts } from '@/features/translation-overlay/blocks';
 import {
   fitText,
   textAreaInRegion,
@@ -91,7 +92,7 @@ function TranslationBox({ item, mode, cleaned }: ItemProps) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed z-[2147483646] rounded-md bg-slate-900/90 px-2 py-1 text-[13px] leading-snug text-white shadow-lg"
+        className="pointer-events-none fixed z-[2147483646] rounded-md bg-slate-900/90 px-2 py-1 text-[13px] leading-snug whitespace-pre-line text-white shadow-lg"
         style={{
           left: Math.max(4, Math.min(region.left, window.innerWidth - 324)),
           top: placeAbove ? region.top - 4 : below,
@@ -107,31 +108,20 @@ function TranslationBox({ item, mode, cleaned }: ItemProps) {
     );
   }
 
-  // inImage: che chỗ có chữ gốc (theo khung dòng OCR), nới ngang nếu chữ gốc dọc/hẹp.
-  const ocrImage = item.ocr.result.image;
-  const textArea = item.partialCapture
-    ? null
-    : textAreaInRegion(
-        item.ocr.result.lines.map((line) => line.box),
-        ocrImage,
-      );
-  const relative = widenBox(textArea ?? { x: 0, y: 0, width: 1, height: 1 }, region.width / region.height);
-  const box: ScreenBox = {
-    left: region.left + relative.x * region.width,
-    top: region.top + relative.y * region.height,
-    width: relative.width * region.width,
-    height: relative.height * region.height,
-  };
-  const clipPath = clipToVisible(box, visible);
-  if (clipPath === null) return null;
-
-  const fitted = fitText(
-    item.text,
-    Math.max(1, box.width - INNER_PADDING_PX * 2),
-    Math.max(1, box.height - INNER_PADDING_PX * 2),
-    measureText,
-    { minFontSize: 8, maxFontSize: 28, lineHeight: LINE_HEIGHT },
-  );
+  // inImage: đặt chữ đúng chỗ chữ gốc (theo khung dòng OCR), nới ngang nếu chữ gốc dọc/hẹp.
+  // Phase 9.2: vùng nhiều bong bóng → mỗi đoạn bản dịch vào khung bong bóng của nó;
+  // không ghép được (số đoạn lệch, ảnh chụp một phần) → cả vùng một khối như Phase 7.
+  const ocr = item.ocr.result;
+  const perBlock = item.partialCapture ? null : blockTexts(item.text, ocr);
+  const pieces = (
+    perBlock ?? [{ text: item.text, boxes: item.partialCapture ? [] : ocr.lines.map((line) => line.box) }]
+  ).map((piece) => ({
+    text: piece.text,
+    relative: widenBox(
+      textAreaInRegion(piece.boxes, ocr.image) ?? { x: 0, y: 0, width: 1, height: 1 },
+      region.width / region.height,
+    ),
+  }));
 
   // Phase 8: có ảnh đã xoá chữ → đặt ảnh đó đè đúng lên vùng, chữ dịch nền trong suốt.
   // Chưa có (đang xoá / lỗi / ảnh chụp một phần) → che bằng nền trắng như Phase 7.
@@ -157,34 +147,54 @@ function TranslationBox({ item, mode, cleaned }: ItemProps) {
           }}
         />
       )}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed z-[2147483646] flex flex-col items-center justify-center overflow-hidden text-center ${
-          colors === null ? 'rounded-lg bg-white text-black' : ''
-        }`}
-        style={{
-          left: box.left,
-          top: box.top,
-          width: box.width,
-          height: box.height,
-          padding: INNER_PADDING_PX,
-          clipPath,
-          fontFamily: FONT_FAMILY,
-          fontWeight: FONT_WEIGHT,
-          fontSize: fitted.fontSize,
-          lineHeight: LINE_HEIGHT,
-          color: colors?.color,
-          textShadow: halo,
-          // Không đủ chỗ cả ở cỡ nhỏ nhất → viền đỏ nhạt để user biết nên khoanh vùng rộng hơn.
-          boxShadow: fitted.overflow ? 'inset 0 0 0 1px rgb(239 68 68 / 0.6)' : undefined,
-        }}
-      >
-        {fitted.lines.map((line, index) => (
-          <span key={index} className="block whitespace-nowrap">
-            {line}
-          </span>
-        ))}
-      </div>
+      {pieces.map((piece, pieceIndex) => {
+        const box: ScreenBox = {
+          left: region.left + piece.relative.x * region.width,
+          top: region.top + piece.relative.y * region.height,
+          width: piece.relative.width * region.width,
+          height: piece.relative.height * region.height,
+        };
+        const clipPath = clipToVisible(box, visible);
+        if (clipPath === null) return null;
+        const fitted = fitText(
+          piece.text,
+          Math.max(1, box.width - INNER_PADDING_PX * 2),
+          Math.max(1, box.height - INNER_PADDING_PX * 2),
+          measureText,
+          { minFontSize: 8, maxFontSize: 28, lineHeight: LINE_HEIGHT },
+        );
+        return (
+          <div
+            key={pieceIndex}
+            aria-hidden="true"
+            className={`pointer-events-none fixed z-[2147483646] flex flex-col items-center justify-center overflow-hidden text-center ${
+              colors === null ? 'rounded-lg bg-white text-black' : ''
+            }`}
+            style={{
+              left: box.left,
+              top: box.top,
+              width: box.width,
+              height: box.height,
+              padding: INNER_PADDING_PX,
+              clipPath,
+              fontFamily: FONT_FAMILY,
+              fontWeight: FONT_WEIGHT,
+              fontSize: fitted.fontSize,
+              lineHeight: LINE_HEIGHT,
+              color: colors?.color,
+              textShadow: halo,
+              // Không đủ chỗ cả ở cỡ nhỏ nhất → viền đỏ nhạt để user biết nên khoanh vùng rộng hơn.
+              boxShadow: fitted.overflow ? 'inset 0 0 0 1px rgb(239 68 68 / 0.6)' : undefined,
+            }}
+          >
+            {fitted.lines.map((line, index) => (
+              <span key={index} className="block whitespace-nowrap">
+                {line}
+              </span>
+            ))}
+          </div>
+        );
+      })}
     </>
   );
 }

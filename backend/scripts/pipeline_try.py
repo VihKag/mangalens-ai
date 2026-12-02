@@ -2,7 +2,10 @@
 Thử cả chuỗi qua HTTP như extension: POST /ocr từng ảnh mẫu → POST /translate (mỗi ngôn ngữ 1 request).
 
   (bật backend trước)  .venv\\Scripts\\python -m app --port 8010
-  .venv\\Scripts\\python scripts/pipeline_try.py --url http://127.0.0.1:8010 [--style manga]
+  .venv\\Scripts\\python scripts/pipeline_try.py --url http://127.0.0.1:8010 [--style manga] [--pages]
+
+--pages (Phase 9.2): dùng test-pages/page-samples (nhiều bong bóng), gửi MỖI bong bóng một mục
+`<file>#<i>` — đúng như extension làm (features/translation-overlay/blocks.ts, expandItems).
 
 GỌI LLM THẬT (Groq/Gemini free tier theo backend/.env) — mỗi lần chạy 3 request dịch.
 In UTF-8 ra file `--out` (console cp950 không in được tiếng Việt); console chỉ in ASCII.
@@ -16,6 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 
 SAMPLES_DIR = Path(__file__).resolve().parents[2] / "test-pages" / "ocr-samples"
+PAGES_DIR = Path(__file__).resolve().parents[2] / "test-pages" / "page-samples"
 HEADERS = {"X-MangaLens-Client": "extension"}
 
 
@@ -29,14 +33,19 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8010")
     parser.add_argument("--style", default="natural", choices=["natural", "casual", "formal", "literal", "manga"])
+    parser.add_argument("--pages", action="store_true", help="trang nhiều bong bóng, mỗi bong bóng một mục")
     parser.add_argument("--out", type=Path, required=True, help="file JSON kết quả (UTF-8)")
     args = parser.parse_args()
 
+    samples_dir = PAGES_DIR if args.pages else SAMPLES_DIR
     by_lang: dict[str, list[dict]] = defaultdict(list)
-    for sample in json.loads((SAMPLES_DIR / "samples.json").read_text(encoding="utf-8")):
-        ocr = post(f"{args.url}/ocr?lang={sample['lang']}", (SAMPLES_DIR / sample["file"]).read_bytes(), "image/png", 30)
-        by_lang[sample["lang"]].append({"id": sample["file"], "text": ocr["text"], "ocrMs": ocr["elapsedMs"]})
-        print(f"ocr {sample['file']}: {len(ocr['lines'])} lines, {ocr['elapsedMs']} ms")
+    for sample in json.loads((samples_dir / "samples.json").read_text(encoding="utf-8")):
+        ocr = post(f"{args.url}/ocr?lang={sample['lang']}", (samples_dir / sample["file"]).read_bytes(), "image/png", 30)
+        parts = [p.strip() for p in ocr["text"].split("\n\n") if p.strip()] if args.pages else [ocr["text"]]
+        for index, text in enumerate(parts):
+            item_id = f"{sample['file']}#{index}" if args.pages else sample["file"]
+            by_lang[sample["lang"]].append({"id": item_id, "text": text, "ocrMs": ocr["elapsedMs"]})
+        print(f"ocr {sample['file']}: {len(ocr['lines'])} lines, {len(ocr.get('blocks', []))} blocks, {ocr['elapsedMs']} ms")
 
     report = []
     for lang, items in by_lang.items():

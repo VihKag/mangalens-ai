@@ -10,6 +10,12 @@ import { backendFetch } from './backendClient';
 
 /** Dịch nhiều bong bóng một lúc trên free tier có thể mất 10–30 s. */
 export const TRANSLATE_TIMEOUT_MS = 60_000;
+/**
+ * Backend nhận tối đa 50 mục/request; từ 9.2 mỗi bong bóng là một mục nên "Dịch hết" dễ vượt.
+ * Chia lô 40 mục; lô sau mang theo vài câu gốc cuối của lô trước làm ngữ cảnh.
+ */
+export const MAX_ITEMS_PER_REQUEST = 40;
+const CARRY_CONTEXT = 5;
 
 interface BackendTranslateResponse {
   items: { id: string; translation: string }[];
@@ -78,25 +84,28 @@ export async function translate(request: TranslateRequest): Promise<TranslateRes
   // 2. Gửi phần còn thiếu lên backend MỘT lần (giữ thứ tự đọc).
   let provider = 'cache';
   let model = '';
-  if (missing.length > 0) {
+  let context = request.context ?? [];
+  for (let start = 0; start < missing.length; start += MAX_ITEMS_PER_REQUEST) {
+    const chunk = missing.slice(start, start + MAX_ITEMS_PER_REQUEST);
     const response = await callBackend({
       lang: request.lang,
       style: request.style,
-      items: missing.map(({ id, text }) => ({ id, text })),
+      items: chunk.map(({ id, text }) => ({ id, text })),
       glossary,
-      context: request.context ?? [],
+      context,
     });
     provider = response.provider;
     model = response.model;
     const byId = new Map(response.items.map((item) => [item.id, item.translation]));
     const toCache = new Map<string, { translation: string; provider: string; at: number }>();
-    for (const item of missing) {
+    for (const item of chunk) {
       const translation = byId.get(item.id) ?? '';
       results.set(item.id, { translation, fromCache: false });
       if (translation !== '') toCache.set(item.key, { translation, provider, at: Date.now() });
     }
-    // 3. Lưu cache.
+    // 3. Lưu cache sau mỗi lô (lô sau lỗi thì lô trước vẫn không phải dịch lại).
     await writeCache(toCache);
+    context = chunk.slice(-CARRY_CONTEXT).map((item) => item.text);
   }
 
   return {
