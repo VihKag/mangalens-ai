@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.inpaint import parse_boxes
-from app.inpaint.opencv_inpaint import build_text_mask, inpaint_text
+from app.inpaint.opencv_inpaint import build_text_mask, find_period, inpaint_text
 from app.main import create_app
 from app.security import CLIENT_HEADER, CLIENT_HEADER_VALUE
 from app.translate.service import Translator
@@ -139,3 +139,60 @@ def test_api_requires_boxes_and_header(client: TestClient) -> None:
 def test_api_rejects_non_image(client: TestClient) -> None:
     assert post_inpaint(client, b"nope", "1,2,3,4").status_code == 400
     assert post_inpaint(client, b"nope", "1,2,3,4", **{"Content-Type": "text/plain"}).status_code == 415
+
+
+def test_bubble_outline_in_padding_is_kept() -> None:
+    """Viền bong bóng lọt vào lề khung (đã nới) nhưng nằm ngoài khung OCR → không bị xoá."""
+    image = np.full((120, 200, 3), 255, dtype=np.uint8)
+    cv2.putText(image, "ABC", (50, 75), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0, 0, 0), 3, cv2.LINE_AA)
+    cv2.line(image, (0, 36), (199, 36), (0, 0, 0), 2)  # "viền" ngay trên khung chữ
+    box = (48, 40, 150, 80)  # lề nới ≥ 3 px → chạm đường viền ở y=35–37
+    result = inpaint_text(image, [box])
+    assert np.array_equal(result.image[35:38], image[35:38])  # viền còn nguyên
+    assert result.image[45:75, 52:145].min() >= 200  # chữ đã xoá
+
+
+def test_light_art_lines_are_not_text() -> None:
+    """Nét tranh nhạt (xám 150) đi qua khung chữ đen không bị coi là chữ."""
+    image = np.full((120, 200, 3), 245, dtype=np.uint8)
+    for x in range(0, 200, 12):
+        cv2.line(image, (x, 0), (x, 119), (150, 150, 150), 1)
+    cv2.putText(image, "ABC", (50, 75), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0, 0, 0), 3, cv2.LINE_AA)
+    mask, _ = build_text_mask(image, [(48, 40, 150, 80)])
+    # Cột x=144 không có chữ (chữ kết thúc trước ~x=140) → nét tranh ở đó không bị mask.
+    assert not mask[42:78, 144].any()
+    assert mask[45:75, 52:140].any()
+
+
+def tone(height: int = 120, width: int = 240) -> np.ndarray:
+    """Screentone: chấm xám cách nhau 6 px, hàng so le (chu kỳ thật (3, 6) hoặc (6, 0))."""
+    image = np.full((height, width, 3), 255, dtype=np.uint8)
+    for y in range(0, height, 6):
+        for x in range(3 * ((y // 6) % 2), width, 6):
+            cv2.circle(image, (x + 1, y + 1), 1, (90, 90, 90), -1)
+    return image
+
+
+def test_find_period_on_screentone_and_none_on_noise() -> None:
+    gray = cv2.cvtColor(tone(), cv2.COLOR_BGR2GRAY)
+    known = np.ones(gray.shape, dtype=bool)
+    period = find_period(gray, known)
+    assert period is not None
+    dx, dy = period
+    # Dời đúng 1 chu kỳ thì ảnh trùng khớp.
+    assert np.array_equal(gray[dy:, max(0, dx) : 240 + min(0, dx)], gray[: 120 - dy, max(0, -dx) : 240 - max(0, dx)])
+
+    flat = np.full((60, 60), 200, dtype=np.uint8)
+    assert find_period(flat, np.ones(flat.shape, dtype=bool)) is None
+    noise = np.random.default_rng(1).integers(0, 256, (80, 80), dtype=np.uint8)
+    assert find_period(noise, np.ones(noise.shape, dtype=bool)) is None
+
+
+def test_text_on_screentone_is_refilled_with_tone() -> None:
+    clean = tone()
+    image = clean.copy()
+    cv2.putText(image, "ABC", (60, 75), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (255, 255, 255), 9)  # viền trắng
+    cv2.putText(image, "ABC", (60, 75), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0, 0, 0), 3)
+    result = inpaint_text(image, [(58, 40, 160, 80)])
+    bad = np.abs(result.image.astype(int) - clean).max(axis=2) > 40
+    assert np.count_nonzero(bad) < 0.02 * np.count_nonzero(np.abs(image.astype(int) - clean).max(axis=2) > 40)

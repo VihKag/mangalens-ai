@@ -5,9 +5,9 @@
 
 ## Trạng thái hiện tại
 
-- **Phase:** 8 — Xoá chữ gốc + inpainting (8.1 + 8.2 xong về code 2026-12-02)
-- **Bước vừa xong:** 8.2 — Chế độ "Trong ảnh" tự gửi vùng đi xoá chữ (OpenCV ở backend), đặt ảnh đã xoá chữ lên trang, chữ Việt nền trong suốt; ô bật/tắt trên panel (đã commit 8d86408, 19337c1)
-- **Bước tiếp theo:** (1) **GROQ_API_KEY trong `backend/.env` đã hết hạn** — thử dịch thật 2026-12-02 bị Groq trả 401 `expired_api_key` → user tạo key mới (miễn phí) ở console.groq.com rồi dán vào `backend/.env`; (2) 8.3 — thử Phase 7–8 trên Chrome thật với ảnh truyện thật (bong bóng sát viền, chữ đè tranh); nếu OpenCV vá xấu trên nền tranh → cân nhắc LaMa (cần PyTorch, xem D36) hoặc sang Phase 9
+- **Phase:** 8 — Xoá chữ gốc + inpainting (8.1–8.3 xong về code 2026-12-02)
+- **Bước vừa xong:** 8.3 — Bộ ảnh mẫu khó + chấm điểm `residual`; mask mới (ngưỡng mực tương đối, giữ viền bong bóng, phát hiện nền lốm đốm theo số lần đổi dọc chu vi) + tô screentone theo chu kỳ → residual TB 48 % → 9.4 % (đã commit)
+- **Bước tiếp theo:** (1) **GROQ_API_KEY trong `backend/.env` đã hết hạn** — thử dịch thật 2026-12-02 bị Groq trả 401 `expired_api_key` → user tạo key mới (miễn phí) ở console.groq.com rồi dán vào `backend/.env`; (2) user thử Phase 7–8 trên Chrome thật với ảnh truyện thật (chưa ai thử); (3) nếu ổn → **Phase 9** (OCR chữ khó: chữ trên screentone OCR đọc 0 dòng, dấu "——" không vào khung; thứ tự đọc nhiều bong bóng; batch/webtoon). LaMa chỉ cân nhắc nếu ảnh thật cho thấy OpenCV vá tranh quá xấu (D36)
 - **Chế độ làm việc từ 2026-12-02:** user yêu cầu "làm các bước tiếp theo, bỏ qua phần kiểm thử" → không viết checklist thủ công / không kiểm chứng dài trên trình duyệt; vẫn chạy typecheck + unit test + build trước mỗi commit
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
@@ -56,6 +56,7 @@ Quyết định phát sinh trong Phase 1–3:
 | D34 | Bản dịch gắn với chữ gốc đã dùng (`sourceText`); sửa chữ OCR → bản dịch cũ ẩn, phải dịch lại. Dịch 1 vùng lẻ kèm ≤ 5 câu gốc của vùng trước làm ngữ cảnh | Không hiện bản dịch sai lệch với chữ đang thấy; giữ mạch hội thoại khi dịch lẻ |
 | D33 | Từ điển = văn bản `gốc = dịch # ghi chú` lưu `local:glossary`; chỉ gửi AI các mục xuất hiện trong chữ cần dịch | Dễ dán/sao lưu; tiết kiệm token free tier |
 | D36 | Phase 8 xoá chữ bằng **OpenCV** (`cv2.inpaint` Telea, bán kính 3) ở backend, KHÔNG dùng LaMa/AI: mask = pixel lệch > 48 so với trung vị viền mỗi khung dòng OCR (nới ~8 % cạnh ngắn, ≥ 3 px), nở 2 px; viền khung lốm đốm (phân vị 75 > 24) → mask cả khung | Zero budget, chạy CPU vài ms/vùng, OpenCV có sẵn (PaddleOCR kéo theo); LaMa cần PyTorch ~1 GB + model ~200 MB — chỉ đáng khi chữ đè tranh phức tạp. Thử 5 ảnh mẫu: chữ biến mất sạch, 1–5 ms |
+| D38 | Mask Phase 8.3: mực chữ = lệch nền ≥ 50 % mức lệch đậm nhất (p99) trong khung (≥ 48); mảng nối liền chạm mép khung nới: < 50 % nằm trong khung OCR gốc → giữ cả mảng, ngược lại chỉ xoá phần trong khung (phần giữ được bảo vệ khỏi bước nới mask); "lốm đốm" = số lần đổi mực↔nền dọc chu vi > 0.08/px → mask cả khung, rồi nếu hoa văn quanh khung lặp đều (dời (dx,dy) ≤ 16 px, sai lệch < 25 % độ lệch chuẩn) → chép lại từ chỗ cách k chu kỳ thay cho Telea | Đo trên `test-pages/inpaint-samples` (6 mẫu tự vẽ có bản sạch): nét tranh nhạt 158 % → 30 %, viền bong bóng 17 % → 13 %, screentone 123 % → 0 %; ngưỡng tuyệt đối cũ coi nét tranh xám là chữ; phép thử phân vị cũ coi viền bong bóng chạy dọc mép khung là "lốm đốm" |
 | D37 | `POST /inpaint?boxes=x1,y1,x2,y2;…` body = ảnh (như D26), trả JSON `{engine, image (PNG data URL), width, height, background [R,G,B], maskRatio, elapsedMs}`; extension tự gửi (hàng đợi tuần tự) cho vùng đang hiện ở chế độ inImage, kết quả/lỗi gắn `capturedAt` (như D29); ảnh chụp một phần (partial) không xoá chữ | Dùng lại khung dòng OCR có sẵn, không OCR lại; data URL dùng thẳng làm `<img src>`; lỗi chỉ chặn ảnh đang lỗi, chụp lại thì tự thử lại |
 | D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
@@ -124,7 +125,7 @@ mangalens-ai/
 │  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
 ├─ backend/                       # FastAPI (xem backend/README.md)
 │  ├─ app/                         # __main__.py, main.py, config.py, env.py, security.py, api/ (health, ocr, translate, inpaint, image_body), ocr/ (types, base, decode, paddle_engine), translate/, inpaint/ (opencv_inpaint)
-│  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py, inpaint_try.py
+│  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py, generate_inpaint_samples.py, inpaint_try.py
 │  ├─ tests/                       # test_api.py, test_ocr_api.py, test_ocr_engine.py, test_translate.py, test_inpaint.py
 │  └─ requirements*.txt, pyproject.toml
 ├─ test-pages/
@@ -138,6 +139,7 @@ mangalens-ai/
 │  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH, dải webtoon KO tự vẽ, icon, avatar)
 │  ├─ assets/                      # ảnh SVG test
 │  ├─ ocr-samples/                 # PNG bong bóng JA/KO/ZH + samples.json (đáp án OCR)
+│  ├─ inpaint-samples/             # 6 mẫu xoá chữ khó + bản _clean (đáp án) + samples.json
 │  └─ fake-backend/health          # file JSON giả lập GET /health
 └─ extension/                      # WXT project (srcDir = src)
    ├─ src/
@@ -273,9 +275,10 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 | Bước | Nội dung |
 |---|---|
 | 8.1 ✅ | Backend `app/inpaint/opencv_inpaint.py` (`build_text_mask`, `inpaint_text` — D36); `app/api/inpaint.py` (`POST /inpaint`, `parse_boxes`, tối đa 200 khung — D37); `app/api/image_body.py` (đọc body ảnh dùng chung với /ocr: 415/413/400); `scripts/inpaint_try.py` (PaddleOCR → inpaint → ảnh so sánh gốc│mask│kết quả); `tests/test_inpaint.py` 10 test → backend **41 test**. Thử thật: 5/5 ảnh mẫu sạch chữ, 1–5 ms/ảnh; server cổng 8010: /inpaint 200, 8 ms |
+| 8.3 ✅ | `scripts/generate_inpaint_samples.py` → `test-pages/inpaint-samples/` (6 mẫu tự vẽ, mỗi mẫu có bản `_clean`: tight_bubble, gradient, screentone, dark_box, hatching, pastel); `inpaint_try.py --hard` chấm `residual` = pixel lệch bản sạch > 40 sau ÷ trước khi xoá (OCR 0 dòng → dùng khung đáp án); mask mới D38 (`_ink_strokes`, `_is_noisy`, `find_period`, `_periodic_fill`); 4 test mới → backend **45 test**. Điểm: tight_bubble 12.6 %, gradient 0, screentone 0 (khung đáp án), dark_box 14.4 % (do OCR bỏ sót "——"), hatching 29.5 % (nét gạch bị ngắt quanh chữ), pastel 0 → TB **9.4 %** (trước 48 %). Thời gian: 2–9 ms/vùng thường, screentone 53 ms, khung tone rất lớn 750×100 px ~270 ms |
 | 8.2 ✅ | Protocol `bg:inpaint` + `background/inpaint.ts` (timeout 15 s, 404 → "backend chưa có API xoá chữ"; `readDetail` chuyển sang `backendClient.ts`); `stores/inpaint.ts` (`results/errors/pending` gắn `capturedAt`, `freshInpaint`, `needsInpaint`); `content/inpaintActions.ts` (hàng đợi tuần tự `requestInpaint`); `TranslationOverlay`: ở inImage tự gửi vùng đang hiện đi xoá chữ, có kết quả → `<img>` ảnh đã xoá chữ đè đúng vùng + chữ dịch nền trong suốt, màu chữ/viền theo `textColorsFor(background)`; chờ/lỗi/partial → nền trắng như 7.1; `InpaintControls` trên panel (ô bật/tắt `inpaintText`, "Đang xoá chữ N vùng…", lỗi). Extension **79 test** + 1 skip. CHƯA thử trên Chrome thật |
 
-**Giới hạn hiện tại:** khung dòng OCR sát viền bong bóng → nét viền nằm trong khung (đã nới) có thể bị coi là chữ và bị xoá mất một đoạn; chữ đè lên tranh/screentone → vá cả khung bằng Telea (mờ, nhoè); chữ dịch có thể tràn ra ngoài bong bóng (nền trong suốt nên không che tranh, chỉ có viền chữ); ảnh "một phần" vẫn che nền trắng.
+**Giới hạn hiện tại:** viền bong bóng nằm HẲN trong khung OCR (chữ đè lên viền) vẫn bị xoá đoạn đó; nét tranh đậm như chữ (đen) trong khung vẫn bị coi là chữ; nét tranh bị ngắt quanh chữ được Telea vá mờ (không nối lại nét); nền lốm đốm KHÔNG lặp đều (tranh chi tiết, tone gradient) → vá cả khung bằng Telea (nhoè); chữ trên screentone thường không được PaddleOCR đọc → không có khung để xoá (Phase 9); chữ dịch có thể tràn ra ngoài bong bóng; ảnh "một phần" vẫn che nền trắng. Mọi số đo là trên ảnh TỰ VẼ — chưa đo ảnh truyện thật.
 
 ## Phase 7 — Hiển thị bản dịch trên trang
 
@@ -321,6 +324,6 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 
 Dán đoạn sau (kèm toàn bộ file này) cho Claude:
 
-> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D37, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
+> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D38, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
 >
 > Cách làm việc hiện tại: bạn được tự duyệt và commit từng bước (Conventional Commits) khi `npm run check` (extension) và `pytest` (backend, nếu có sửa) đều đạt; bỏ qua checklist kiểm thử thủ công nhưng vẫn liệt kê phần chưa kiểm được. Chỉ dùng LLM miễn phí (Groq → Gemini), không bao giờ tự dùng DeepSeek. API key chỉ nằm trong `backend/.env` (git bỏ qua) — trước khi commit phải kiểm tra không có key trong diff, không dùng `git commit -a`. Backend chạy cổng 8010 (`cd backend; .venv\Scripts\python -m app --port 8010`) vì cổng 8000 bị process khác chiếm.

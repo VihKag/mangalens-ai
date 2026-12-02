@@ -1,0 +1,32 @@
+[
+  {
+    "file": "tight_bubble.png",
+    "clean": "tight_bubble_clean.png",
+    "lang": "ja"
+  },
+  {
+    "file": "gradient.png",
+    "clean": "gradient_clean.png",
+    "lang": "ja"
+  },
+  {
+    "file": "screentone.png",
+    "clean": "screentone_clean.png",
+    "lang": "ja"
+  },
+  {
+    "file": "dark_box.png",
+    "clean": "dark_box_clean.png",
+    "lang": "ja"
+  },
+  {
+    "file": "hatching.png",
+    "clean": "hatching_clean.png",
+    "lang": "ja"
+  },
+  {
+    "file": "pastel.png",
+    "clean": "pastel_clean.png",
+    "lang": "ko"
+  }
+]
