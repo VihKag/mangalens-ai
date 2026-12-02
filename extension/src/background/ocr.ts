@@ -12,10 +12,11 @@ import type { OcrImageRequest, OcrResult } from '@/messaging/protocol';
 import { backendFetch, readDetail } from './backendClient';
 
 /**
- * Request đầu tiên sau khi bật backend mất ~3 s (nạp model, đo ở 4.3); đọc ảnh ~1 s.
- * 20 s để dư cho máy chậm / ảnh lớn mà vẫn không treo mãi khi backend bị kẹt.
+ * Request đầu tiên sau khi bật backend mất ~3 s (nạp model, đo ở 4.3); một bong bóng ~1 s.
+ * Phase 9.3 "Dịch ảnh đang thấy" gửi cả phần ảnh trên màn hình: đo trên máy dev (CPU, oneDNN tắt)
+ * 1120×1040 ≈ 8 s, 2240×2080 ≈ 18 s → 60 s để dư cho máy chậm mà vẫn không treo mãi khi backend kẹt.
  */
-export const OCR_TIMEOUT_MS = 20_000;
+export const OCR_TIMEOUT_MS = 60_000;
 
 /** Kiểm tra phản hồi đúng định dạng backend MangaLens (không tin mù quáng dữ liệu từ mạng). */
 export function isOcrResult(value: unknown): value is OcrResult {

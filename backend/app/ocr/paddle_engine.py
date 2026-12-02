@@ -34,6 +34,12 @@ os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 
 PADDLE_LANG: dict[Lang, str] = {"ja": "japan", "ko": "korean", "zh": "ch"}
 
+# Phase 9.3 (dịch cả ảnh): bước PHÁT HIỆN chữ chiếm gần hết thời gian và tăng theo diện tích ảnh
+# (đo trên máy này, oneDNN tắt: ảnh 2240×2080 mất 43 s với mặc định, 17.6 s khi thu cạnh dài về 960).
+# Chỉ THU NHỎ ảnh lớn hơn 960 px cho bước phát hiện; bước nhận dạng vẫn cắt dòng từ ảnh gốc.
+# Vùng bong bóng thường < 960 px → không đổi gì.
+DET_MAX_SIDE = 960
+
 
 class PaddleOcrEngine:
     """Cài đặt OcrEngine (app/ocr/base.py) bằng PaddleOCR."""
@@ -64,6 +70,8 @@ class PaddleOcrEngine:
                     # trên máy này, model PP-OCRv6 chạy qua oneDNN báo lỗi
                     # "ConvertPirAttribute2RuntimeAttribute not support …". Chạy CPU thường vẫn ổn.
                     enable_mkldnn=False,
+                    text_det_limit_type="max",
+                    text_det_limit_side_len=DET_MAX_SIDE,
                 )
             return self._pipelines[lang]
 

@@ -69,7 +69,7 @@ describe('ocrImage', () => {
 
   it('quá thời gian chờ → báo timeout', async () => {
     mockBackend(async () => Promise.reject(new DOMException('timed out', 'TimeoutError')));
-    await expect(ocrImage({ dataUrl: PNG_DATA_URL, lang: 'ja' })).rejects.toThrow(/quá 20 giây/);
+    await expect(ocrImage({ dataUrl: PNG_DATA_URL, lang: 'ja' })).rejects.toThrow(/quá 60 giây/);
   });
 
   it('lỗi 400 từ backend → hiện nguyên câu `detail`', async () => {

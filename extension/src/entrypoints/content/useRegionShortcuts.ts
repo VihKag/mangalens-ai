@@ -8,6 +8,7 @@ import { useRegions } from '@/stores/regions';
 import { useTranslation } from '@/stores/translation';
 
 import { captureAllRegions } from './captureActions';
+import { translateVisibleImages } from './imageActions';
 import { ocrAllRegions } from './ocrActions';
 import { translateAllRegions } from './translateActions';
 
@@ -35,6 +36,9 @@ function runAction(action: ShortcutAction): void {
     case 'translate-all':
       void translateAllRegions();
       return;
+    case 'translate-visible-images':
+      void translateVisibleImages();
+      return;
     case 'toggle-translations': {
       const translation = useTranslation.getState();
       translation.setOverlayVisible(!translation.overlayVisible);
@@ -59,6 +63,7 @@ function runAction(action: ShortcutAction): void {
  * Phím tắt trong trang khi panel đang mở (Phase 3.6):
  *   Alt+Shift+R  bật/tắt khoanh vùng      Alt+Shift+C  chụp tất cả     Alt+Shift+O  đọc chữ tất cả
  *   Alt+Shift+T  dịch tất cả (Phase 6)       Alt+Shift+H  ẩn/hiện bản dịch trên trang (Phase 7)
+ *   Alt+Shift+A  dịch ảnh đang thấy (Phase 9.3)
  *   Delete       xoá vùng đang chỉnh       ← ↑ → ↓      dịch vùng 1 px (Shift: 10 px)
  */
 export function useRegionShortcuts(): void {

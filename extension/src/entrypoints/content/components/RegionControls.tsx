@@ -2,6 +2,9 @@ import { Fragment } from 'react';
 
 import { enterRegionMode } from '@/stores/interactionMode';
 import { useRegions } from '@/stores/regions';
+import { useTranslation } from '@/stores/translation';
+
+import { translateVisibleImages } from '../imageActions';
 
 import { RegionCoordinates } from './RegionCoordinates';
 import { RegionList } from './RegionList';
@@ -10,10 +13,21 @@ import { RegionList } from './RegionList';
 export function RegionControls() {
   const isDrawing = useRegions((state) => state.isDrawing);
   const regionCount = useRegions((state) => state.regions.length);
+  const isTranslating = useTranslation((state) => state.status.kind === 'working');
   const { stopDrawing, clearRegions } = useRegions.getState();
 
   return (
     <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+      <button
+        type="button"
+        onClick={() => void translateVisibleImages()}
+        disabled={isTranslating}
+        title="Dịch phần ảnh truyện đang hiện trên màn hình, không cần khoanh vùng (ảnh đang chọn nếu có)"
+        className="w-full rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+      >
+        {isTranslating ? 'Đang dịch…' : '🖼 Dịch ảnh đang thấy'}
+      </button>
+
       <button
         type="button"
         onClick={isDrawing ? stopDrawing : enterRegionMode}
@@ -78,6 +92,7 @@ const SHORTCUT_HINTS: readonly (readonly [string, string])[] = [
   ['Alt+Shift+C', 'Chụp tất cả vùng'],
   ['Alt+Shift+O', 'Đọc chữ tất cả vùng'],
   ['Alt+Shift+T', 'Dịch tất cả vùng'],
+  ['Alt+Shift+A', 'Dịch ảnh đang thấy'],
   ['Alt+Shift+H', 'Ẩn / hiện bản dịch trên trang'],
   ['Delete', 'Xoá vùng đang chỉnh'],
   ['← ↑ → ↓', 'Dịch vùng 1 px (Shift: 10 px)'],

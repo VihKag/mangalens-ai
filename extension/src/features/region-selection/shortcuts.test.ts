@@ -40,6 +40,12 @@ describe('matchShortcut', () => {
     });
   });
 
+  it('Alt+Shift+A dịch ảnh đang thấy (9.3)', () => {
+    expect(matchShortcut(key({ code: 'KeyA', key: 'A', altKey: true, shiftKey: true }), idle)).toEqual({
+      type: 'translate-visible-images',
+    });
+  });
+
   it('Ctrl / Cmd → luôn bỏ qua (để trình duyệt xử lý)', () => {
     expect(matchShortcut(key({ code: 'KeyC', key: 'c', ctrlKey: true }), editing)).toBeNull();
     expect(matchShortcut(key({ code: 'KeyR', key: 'r', altKey: true, shiftKey: true, metaKey: true }), idle)).toBeNull();

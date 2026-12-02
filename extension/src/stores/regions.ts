@@ -57,6 +57,8 @@ export interface RegionState {
   /** Lưu vùng đang kéo thành vùng chính thức (và chọn nó làm vùng đang chỉnh). */
   commitDraft: () => void;
   setActiveRegion: (id: string | null) => void;
+  /** Thêm vùng tạo sẵn (Phase 9.3 "Dịch ảnh đang thấy") — không chọn làm vùng đang chỉnh. */
+  addRegion: (region: Region) => void;
   /** Cập nhật vị trí/kích thước một vùng (khi kéo di chuyển / đổi cỡ). */
   updateRegion: (id: string, geometry: Pick<Region, 'x' | 'y' | 'width' | 'height'>) => void;
   setCapture: (id: string, capture: RegionCapture) => void;
@@ -96,6 +98,7 @@ export const useRegions = create<RegionState>()((set) => ({
         : { regions: [...state.regions, state.draft], draft: null, activeRegionId: state.draft.id },
     ),
   setActiveRegion: (activeRegionId) => set({ activeRegionId }),
+  addRegion: (region) => set((state) => ({ regions: [...state.regions, region] })),
   updateRegion: (id, geometry) =>
     set((state) => {
       const { [id]: _staleCapture, ...captures } = state.captures; // vùng đổi → ảnh chụp cũ hết đúng

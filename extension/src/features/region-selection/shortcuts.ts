@@ -14,6 +14,7 @@ export type ShortcutAction =
   | { type: 'capture-all' }
   | { type: 'ocr-all' }
   | { type: 'translate-all' }
+  | { type: 'translate-visible-images' }
   | { type: 'toggle-translations' }
   | { type: 'delete-active' }
   | { type: 'nudge'; dx: number; dy: number };
@@ -55,6 +56,8 @@ export function matchShortcut(input: KeyInput, context: ShortcutContext): Shortc
     if (input.code === 'KeyO') return { type: 'ocr-all' };
     if (input.code === 'KeyT') return { type: 'translate-all' };
     if (input.code === 'KeyH') return { type: 'toggle-translations' };
+    // A = "ảnh" (Phase 9.3). Không dùng Alt+Shift+I: Chrome trên Windows dành cho "Báo cáo sự cố".
+    if (input.code === 'KeyA') return { type: 'translate-visible-images' };
     return null;
   }
   if (input.altKey) return null;

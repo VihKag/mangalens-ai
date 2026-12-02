@@ -6,9 +6,9 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 9 — Vùng nhiều bong bóng, dịch cả ảnh, OCR chữ khó (bắt đầu 2026-12-02; Phase 8 xong về code)
-- **Bước vừa xong:** 9.2 — vùng nhiều bong bóng: mỗi bong bóng một mục dịch (`vùng#i`), bản dịch vẽ vào đúng khung bong bóng của nó; background chia lô ≤ 40 mục/request (đã commit). Chạy thật 3 trang mẫu qua Groq: 10/10 bong bóng ra đúng câu, đúng thứ tự
+- **Bước vừa xong:** 9.3 — nút "🖼 Dịch ảnh đang thấy" (Alt+Shift+A): vùng = phần nhìn thấy của mỗi ảnh đang hiện (hoặc ảnh đang chọn) → chụp → OCR → bong bóng → dịch → vẽ, không khoanh tay; OCR thu cạnh dài ảnh về 960 px cho bước phát hiện chữ; timeout OCR 60 s (đã commit)
 - **Dịch thật đã chạy (2026-12-02):** user thay GROQ_API_KEY mới → `POST /translate` 200 qua `groq/openai/gpt-oss-120b`; chuỗi OCR → dịch trên 5 ảnh mẫu JA/KO/ZH đúng nghĩa (`scripts/pipeline_try.py`), 0.9–1.4 s/request (request đầu tiên 14.7 s); test tích hợp OCR của extension với backend thật đạt
-- **Bước tiếp theo:** 9.3 — nút "Dịch cả ảnh" (vùng = phần nhìn thấy của ảnh → chụp → OCR → khối → dịch → vẽ, không khoanh tay). Song song: user thử Phase 7–9 trên Chrome thật với ảnh truyện thật (chưa ai thử)
+- **Bước tiếp theo:** user thử trên Chrome thật `test-pages/whole-image.html` (9.3) + ảnh truyện thật (Phase 7–9 chưa ai thử trên Chrome). Sau đó 9.4 (OCR chữ khó). Cần user quyết: tải model phát hiện chữ nhỏ `PP-OCRv5_mobile_det` (vài MB, PaddleOCR tự tải từ HuggingFace) để OCR cả ảnh nhanh hơn — xem Known issues
 - **Chế độ làm việc từ 2026-12-02:** user yêu cầu "làm các bước tiếp theo, bỏ qua phần kiểm thử" → không viết checklist thủ công / không kiểm chứng dài trên trình duyệt; vẫn chạy typecheck + unit test + build trước mỗi commit
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
@@ -62,6 +62,7 @@ Quyết định phát sinh trong Phase 1–3:
 
 "; hướng đọc theo ngôn ngữ: ja phải→trái, ko/zh trái→phải | Mọi engine (PaddleOCR, manga-ocr sau này) dùng chung; trường mới chỉ THÊM nên extension cũ vẫn đọc được; dòng trống giữa khối giúp LLM tách câu từng bong bóng |
 | D40 | Vùng nhiều bong bóng KHÔNG đổi cấu trúc store: chữ gốc và bản dịch của vùng = các đoạn cách nhau dòng trống (khớp `text` của /ocr, D39); dịch thì mỗi đoạn một mục `vùng#i` rồi nối lại; vẽ thì đoạn thứ i vào khung khối thứ i khi số đoạn = số khối, ngược lại vẽ cả vùng | Sửa tay (chữ OCR / bản dịch) vẫn là một ô văn bản, chỉ cần giữ dòng trống; AI không thể gộp/tách nhầm bong bóng vì mỗi bong bóng một id; cache theo từng bong bóng nên dịch lại vùng chỉ gọi AI cho bong bóng mới |
+| D41 | "Dịch ảnh đang thấy" tạo vùng THƯỜNG (không có loại vùng riêng) = phần nhìn thấy của ảnh rồi đi đúng đường chụp → OCR → dịch → vẽ như vùng khoanh tay; ảnh cao hơn màn hình → dịch từng đoạn đang thấy (bấm lại sau khi cuộn) | captureVisibleTab chỉ chụp phần trên màn hình (D4); dùng lại toàn bộ 9.1–9.2, xoá chữ, panel sửa tay; vùng tự tạo sửa/xoá được như vùng thường |
 | D37 | `POST /inpaint?boxes=x1,y1,x2,y2;…` body = ảnh (như D26), trả JSON `{engine, image (PNG data URL), width, height, background [R,G,B], maskRatio, elapsedMs}`; extension tự gửi (hàng đợi tuần tự) cho vùng đang hiện ở chế độ inImage, kết quả/lỗi gắn `capturedAt` (như D29); ảnh chụp một phần (partial) không xoá chữ | Dùng lại khung dòng OCR có sẵn, không OCR lại; data URL dùng thẳng làm `<img src>`; lỗi chỉ chặn ảnh đang lỗi, chụp lại thì tự thử lại |
 | D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
@@ -117,7 +118,7 @@ Quyết định phát sinh trong Phase 1–3:
 | `content:show` | background → content | — → — |
 | `content:getImageStats` | popup → content | — → `PageImageStats` |
 
-**Phím tắt:** Alt+Shift+M mở popup · Alt+Shift+L kích hoạt trên trang.
+**Phím tắt:** Alt+Shift+M mở popup · Alt+Shift+L kích hoạt trên trang. Trong trang (panel mở): R khoanh vùng · C chụp · O đọc chữ · T dịch hết · H ẩn/hiện bản dịch · A dịch ảnh đang thấy (đều kèm Alt+Shift).
 
 ## Cấu trúc thư mục
 
@@ -140,6 +141,7 @@ mangalens-ai/
 │  ├─ webtoon-long.html            # ?count=150|300, ?lazy=0 — webtoon dài để đo hiệu năng
 │  ├─ images-pick.html             # chọn ảnh: ảnh trong link, lớp phủ chống lưu, khung cuộn riêng
 │  ├─ images-coords.html           # hệ toạ độ: fill, contain, cover, padding+border, none
+│  ├─ whole-image.html             # 9.3: 3 trang nhiều bong bóng để thử "Dịch ảnh đang thấy"
 │  ├─ serve.py                     # server tĩnh có CORS — `python test-pages/serve.py` (cổng 5500)
 │  ├─ generate_assets.py           # sinh assets/*.svg (trang manga JA/KO/ZH, dải webtoon KO tự vẽ, icon, avatar)
 │  ├─ assets/                      # ảnh SVG test
@@ -215,6 +217,7 @@ mangalens-ai/
 - Ảnh chụp lưu trong bộ nhớ content script (data URL) → mất khi F5; nhiều vùng lớn sẽ tốn RAM (xem lại ở Phase 5 khi có cache IndexedDB).
 - OCR mỗi ảnh ~0.3–1.3 s trên CPU (đã tắt oneDNN). Lần đọc ĐẦU của mỗi ngôn ngữ chậm thêm ~2–3 s (nạp model; đo được 3.1 s cho request đầu) → timeout phía extension phải ≥ 15 s. Model mỗi ngôn ngữ chiếm RAM khi đã nạp. OCR chạy tuần tự (1 ảnh mỗi lúc).
 - Bản dịch có thể lệch xưng hô giữa các bong bóng (thử thật: "mình" ở bong bóng này, "tao" ở bong bóng khác) — prompt chưa ép nhất quán giữa các mục; xem lại khi thử truyện thật.
+- **OCR cả ảnh chậm** (9.3): bước phát hiện chữ PP-OCRv6_medium_det chạy CPU với oneDNN tắt (D24) mất ~3 s ở 640 px, ~7 s ở 960 px. Hướng tăng tốc: model phát hiện chữ bản mobile `PP-OCRv5_mobile_det` (cần TẢI thêm — chưa tải, chờ user đồng ý), hoặc giảm `DET_MAX_SIDE` (nhanh hơn nhưng dễ sót chữ nhỏ). Ảnh webtoon dài: mỗi lần chỉ dịch đoạn đang thấy.
 - Thứ tự dòng: từ 9.1 backend tự sắp (D39). Chưa xử lý: bong bóng trên trang manga xếp chéo/so le mạnh (chia hàng theo 30 % chồng nhau có thể đặt sai), bong bóng chạm nhau (gom thành 1 khối), chữ dọc + ngang trong cùng bong bóng.
 - Ảnh mẫu là chữ in sạch; chưa thử ảnh truyện thật (nền chấm/screentone, font cách điệu, chữ vẽ tay) → bước 4.6.
 - **Cổng 8000 trên máy user đang bị một tiến trình `python.exe` khác chiếm** (nghe 0.0.0.0, /health trả 404). Chạy backend bằng `--port 8010` và đổi URL backend trong ⚙ Cài đặt, hoặc tắt chương trình kia.
@@ -285,7 +288,7 @@ Kế hoạch (Claude đề xuất 2026-12-02 khi user bảo "Bắt đầu Phase 
 |---|---|
 | 9.1 ✅ | Backend `app/ocr/layout.py` (`arrange`, `blocks_text`, `is_junk` — D39): bỏ dòng rác (không chữ/số + độ tin cậy < 0.8, vd. nét gạch tranh đọc thành `\\`), gom khối bằng union-find (cùng hướng, khung nới 0.8 × cỡ chữ chạm nhau), thứ tự trong khối (dọc: cột phải trước; ngang: trên xuống), thứ tự khối (chia hàng theo chồng ≥ 30 % chiều cao; ja phải→trái, ko/zh trái→phải); `POST /ocr` trả `lines` đã sắp + `blocks[{box, lines, vertical}]`, `text` = khối cách nhau dòng trống; `scripts/generate_page_samples.py` → `test-pages/page-samples/` (ja_page 4 bong bóng dọc, ko_webtoon 3 bong bóng so le, zh_panels 2 khung + 1). PaddleOCR thô trả ja_page sai thứ tự (cột trái trước, bong bóng lộn xộn) + 1 dòng rác; sau `arrange` đúng **3/3**. Extension: `OcrBlock`, `OcrResult.blocks?` (tuỳ chọn cho backend cũ), `isOcrResult` kiểm chỉ số dòng. Backend **53 test**, extension **79 test** + 1 skip; test tích hợp OCR với backend thật đạt |
 | 9.2 ✅ | `features/translation-overlay/blocks.ts` (`splitParagraphs`, `expandItems`, `collapseResults`, `blockTexts` — D40; 6 test); `translateActions`: gửi `expandItems(items)`, gộp lại bằng `collapseResults` (provider "cache" khi mọi đoạn từ cache); `background/translate.ts` chia lô `MAX_ITEMS_PER_REQUEST` = 40, lô sau mang 5 câu gốc cuối lô trước làm ngữ cảnh, lưu cache sau mỗi lô (1 test); `TranslationOverlay` inImage: `blockTexts` khớp → mỗi đoạn một khung (khung dòng của khối + 15 % lề + nới ngang), không khớp / ảnh chụp một phần → cả vùng như 7.1; popup giữ dòng trống giữa các bong bóng (`whitespace-pre-line`); `scripts/pipeline_try.py --pages`. Extension **85 test** + 1 skip. Chạy thật (Groq, manga): ja_page 4/4, ko_webtoon 3/3, zh_panels 3/3 bong bóng ra đúng câu. CHƯA thử trên Chrome thật |
-| 9.3 | "Dịch cả ảnh": một nút tạo vùng = phần nhìn thấy của ảnh → chụp → OCR → khối → dịch → vẽ (không phải khoanh tay) |
+| 9.3 ✅ | `features/region-selection/wholeImage.ts` (`visiblePartAsRegion`, `isSameRect`; 4 test); `stores/regions.addRegion`; `content/imageActions.ts` `translateVisibleImages()` (ảnh đang chọn nếu có ảnh nào đang hiện, không thì mọi ảnh truyện đang hiện ≥ 100×100 px; mỗi ảnh một vùng = phần nhìn thấy, xếp trên→dưới, trái→phải; vùng gần trùng (≤ 1 %) thì dùng lại; rồi `runTranslate`); nút "🖼 Dịch ảnh đang thấy" đầu mục khoanh vùng + phím **Alt+Shift+A** (1 test; tránh Alt+Shift+I của Chrome); backend `DET_MAX_SIDE = 960` (`text_det_limit_type="max"`) — 5 ảnh OCR mẫu vẫn 100 %; extension `OCR_TIMEOUT_MS` 20 → 60 s; trang thử `test-pages/whole-image.html` (3 trang mẫu nhiều bong bóng). Extension **90 test** + 1 skip, backend 53 test. Đo OCR cả ảnh (CPU máy dev): 560×520 ≈ 4.4 s, 1120×1040 ≈ 8 s, 2240×2080 ≈ 18 s (trước khi giới hạn: 43 s) — bước PHÁT HIỆN chữ chiếm phần lớn (nhận dạng ≈ 0.2 s/dòng). CHƯA thử trên Chrome thật |
 | 9.4 | OCR chữ khó: chữ trên screentone / chữ viền trắng (PaddleOCR đọc 0 dòng ở mẫu `screentone`), dấu "——" bị bỏ; thử tiền xử lý, đánh giá manga-ocr (D2; cần PyTorch ~1 GB — hỏi user trước khi cài) |
 | 9.5 | Batch / webtoon: dịch lần lượt mọi ảnh đang thấy, tiếp tục khi cuộn |
 
@@ -343,6 +346,6 @@ Kế hoạch (Claude đề xuất 2026-12-02 khi user bảo "Bắt đầu Phase 
 
 Dán đoạn sau (kèm toàn bộ file này) cho Claude:
 
-> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D40, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
+> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D41, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
 >
 > Cách làm việc hiện tại: bạn được tự duyệt và commit từng bước (Conventional Commits) khi `npm run check` (extension) và `pytest` (backend, nếu có sửa) đều đạt; bỏ qua checklist kiểm thử thủ công nhưng vẫn liệt kê phần chưa kiểm được. Chỉ dùng LLM miễn phí (Groq → Gemini), không bao giờ tự dùng DeepSeek. API key chỉ nằm trong `backend/.env` (git bỏ qua) — trước khi commit phải kiểm tra không có key trong diff, không dùng `git commit -a`. Backend chạy cổng 8010 (`cd backend; .venv\Scripts\python -m app --port 8010`) vì cổng 8000 bị process khác chiếm.

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MangaLens test — Dịch ảnh đang thấy (9.3)</title>
+    <style>
+      body { margin: 0; background: #2b2b2b; color: #eee; font: 14px/1.5 system-ui, sans-serif; }
+      header { padding: 16px; max-width: 760px; margin: 0 auto; }
+      main { display: flex; flex-direction: column; align-items: center; gap: 48px; padding-bottom: 60vh; }
+      img { display: block; max-width: 100%; background: #fff; }
+      code { background: #444; padding: 0 4px; border-radius: 3px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Phase 9.3 — Dịch ảnh đang thấy</h1>
+      <p>
+        Mở bằng <code>python test-pages/serve.py</code> → <code>http://127.0.0.1:5500/whole-image.html</code>,
+        bật backend (<code>.venv\Scripts\python -m app --port 8010</code>, URL backend trong ⚙ Cài đặt),
+        Alt+Shift+L mở panel, chọn ngôn ngữ truyện đúng với ảnh, rồi bấm <b>🖼 Dịch ảnh đang thấy</b> (Alt+Shift+A).
+      </p>
+      <ol>
+        <li>Trang manga JA chữ dọc: 4 bong bóng, đọc phải → trái. Ngôn ngữ: Nhật.</li>
+        <li>Dải webtoon KO: 3 bong bóng so le. Ngôn ngữ: Hàn.</li>
+        <li>Khung manhua ZH: 2 khung + 1 bong bóng dưới. Ngôn ngữ: Trung.</li>
+      </ol>
+      <p>Kỳ vọng: mỗi bong bóng hiện đúng câu dịch của nó (chế độ "Trong ảnh": chữ gốc bị xoá).</p>
+    </header>
+    <main>
+      <img src="page-samples/ja_page.png" alt="Trang manga JA (tự vẽ)" width="560" height="520" />
+      <img src="page-samples/ko_webtoon.png" alt="Dải webtoon KO (tự vẽ)" width="420" height="760" />
+      <img src="page-samples/zh_panels.png" alt="Khung manhua ZH (tự vẽ)" width="620" height="460" />
+    </main>
+  </body>
+</html>
