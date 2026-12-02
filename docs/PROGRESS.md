@@ -5,9 +5,9 @@
 
 ## Trạng thái hiện tại
 
-- **Phase:** 7 — Hiển thị bản dịch trên trang (Phase 6 HOÀN TẤT về code 2026-12-02; chưa gọi LLM thật vì chưa có API key)
-- **Bước vừa xong:** 7.1 — Vẽ bản dịch lên trang: chế độ `popup` (khung nổi dưới vùng) + `inImage` (nền trắng che chữ gốc, tự co cỡ chữ), bật/tắt Alt+Shift+H (đã commit)
-- **Bước tiếp theo:** `backend/.env` đã có GROQ_API_KEY (2026-12-02) → có thể thử dịch thật; Phase 8 (xoá chữ gốc + inpainting) chờ user quyết định bắt đầu
+- **Phase:** 8 — Xoá chữ gốc + inpainting (8.1 + 8.2 xong về code 2026-12-02)
+- **Bước vừa xong:** 8.2 — Chế độ "Trong ảnh" tự gửi vùng đi xoá chữ (OpenCV ở backend), đặt ảnh đã xoá chữ lên trang, chữ Việt nền trong suốt; ô bật/tắt trên panel (đã commit 8d86408, 19337c1)
+- **Bước tiếp theo:** (1) **GROQ_API_KEY trong `backend/.env` đã hết hạn** — thử dịch thật 2026-12-02 bị Groq trả 401 `expired_api_key` → user tạo key mới (miễn phí) ở console.groq.com rồi dán vào `backend/.env`; (2) 8.3 — thử Phase 7–8 trên Chrome thật với ảnh truyện thật (bong bóng sát viền, chữ đè tranh); nếu OpenCV vá xấu trên nền tranh → cân nhắc LaMa (cần PyTorch, xem D36) hoặc sang Phase 9
 - **Chế độ làm việc từ 2026-12-02:** user yêu cầu "làm các bước tiếp theo, bỏ qua phần kiểm thử" → không viết checklist thủ công / không kiểm chứng dài trên trình duyệt; vẫn chạy typecheck + unit test + build trước mỗi commit
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
@@ -55,6 +55,8 @@ Quyết định phát sinh trong Phase 1–3:
 | D35 | Phase 7 vẽ bản dịch bằng phần tử HTML `position: fixed` trong Shadow DOM (không sửa ảnh trang); `inImage` che hộp bao các dòng OCR (+15 % lề, nới ngang tới tỉ lệ 0.8 nếu chữ gốc dọc/hẹp), cỡ chữ = lớn nhất vừa khung (tìm nhị phân, đo bằng canvas cùng font) | Không cần quyền tải ảnh gốc; bám ảnh khi cuộn/zoom như khung vùng; xoá chữ thật (inpainting) để Phase 8 |
 | D34 | Bản dịch gắn với chữ gốc đã dùng (`sourceText`); sửa chữ OCR → bản dịch cũ ẩn, phải dịch lại. Dịch 1 vùng lẻ kèm ≤ 5 câu gốc của vùng trước làm ngữ cảnh | Không hiện bản dịch sai lệch với chữ đang thấy; giữ mạch hội thoại khi dịch lẻ |
 | D33 | Từ điển = văn bản `gốc = dịch # ghi chú` lưu `local:glossary`; chỉ gửi AI các mục xuất hiện trong chữ cần dịch | Dễ dán/sao lưu; tiết kiệm token free tier |
+| D36 | Phase 8 xoá chữ bằng **OpenCV** (`cv2.inpaint` Telea, bán kính 3) ở backend, KHÔNG dùng LaMa/AI: mask = pixel lệch > 48 so với trung vị viền mỗi khung dòng OCR (nới ~8 % cạnh ngắn, ≥ 3 px), nở 2 px; viền khung lốm đốm (phân vị 75 > 24) → mask cả khung | Zero budget, chạy CPU vài ms/vùng, OpenCV có sẵn (PaddleOCR kéo theo); LaMa cần PyTorch ~1 GB + model ~200 MB — chỉ đáng khi chữ đè tranh phức tạp. Thử 5 ảnh mẫu: chữ biến mất sạch, 1–5 ms |
+| D37 | `POST /inpaint?boxes=x1,y1,x2,y2;…` body = ảnh (như D26), trả JSON `{engine, image (PNG data URL), width, height, background [R,G,B], maskRatio, elapsedMs}`; extension tự gửi (hàng đợi tuần tự) cho vùng đang hiện ở chế độ inImage, kết quả/lỗi gắn `capturedAt` (như D29); ảnh chụp một phần (partial) không xoá chữ | Dùng lại khung dòng OCR có sẵn, không OCR lại; data URL dùng thẳng làm `<img src>`; lỗi chỉ chặn ảnh đang lỗi, chụp lại thì tự thử lại |
 | D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
 ## Phiên bản (lock thực tế)
@@ -94,7 +96,7 @@ Quyết định phát sinh trong Phase 1–3:
 | 1.8 | Typed messaging; background: `bg:healthCheck`, `bg:activateTab`; phím tắt Alt+Shift+L; badge lỗi |
 | 1.9 | `npm run check`, README, `docs/TEST-CHECKLIST.md`, tổng kết này |
 
-**Settings hiện có** (`chrome.storage.sync`): `translationStyle` (natural|casual|formal|literal|manga), `displayMode` (popup|inImage — cả hai chạy từ Phase 7; panel có ô chọn nhanh), `backendUrl` (mặc định `http://127.0.0.1:8000`), `sourceLang` (ja|ko|zh, mặc định ja — từ 4.4).
+**Settings hiện có** (`chrome.storage.sync`): `translationStyle` (natural|casual|formal|literal|manga), `displayMode` (popup|inImage — cả hai chạy từ Phase 7; panel có ô chọn nhanh), `backendUrl` (mặc định `http://127.0.0.1:8000`), `sourceLang` (ja|ko|zh, mặc định ja — từ 4.4), `inpaintText` (boolean, mặc định true — Phase 8, ô "Xoá chữ gốc" trên panel khi ở chế độ Trong ảnh).
 
 **Message hiện có** (`src/messaging/protocol.ts`):
 
@@ -104,6 +106,7 @@ Quyết định phát sinh trong Phase 1–3:
 | `bg:activateTab` | popup → background | `{tabId}` → `{action: 'injected' \| 'shown'}` |
 | `bg:ocrImage` | content → background | `{dataUrl, lang}` → `OcrResult {lang, engine, text, elapsedMs, image, lines[{text, score, box}]}` (gọi backend POST /ocr) |
 | `bg:captureRegions` | content → background | `{rects[] (CSS px), viewportWidth}` → `{scale, crops[]: {dataUrl (PNG), width, height}}` — 1 lần chụp, nhiều mảnh |
+| `bg:inpaint` | content → background | `{dataUrl, boxes[[x1,y1,x2,y2]]}` → `{engine, dataUrl (đã xoá chữ), width, height, background [R,G,B], maskRatio, elapsedMs}` (gọi backend POST /inpaint — Phase 8) |
 | `content:ping` | background → content | — → `{ready: true}` |
 | `content:show` | background → content | — → — |
 | `content:getImageStats` | popup → content | — → `PageImageStats` |
@@ -120,9 +123,9 @@ mangalens-ai/
 │  ├─ PROGRESS.md                  # file này
 │  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
 ├─ backend/                       # FastAPI (xem backend/README.md)
-│  ├─ app/                         # __main__.py, main.py, config.py, security.py, api/ (health, ocr), ocr/ (types, base, decode, paddle_engine)
-│  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py
-│  ├─ tests/                       # test_api.py, test_ocr_api.py, test_ocr_engine.py
+│  ├─ app/                         # __main__.py, main.py, config.py, env.py, security.py, api/ (health, ocr, translate, inpaint, image_body), ocr/ (types, base, decode, paddle_engine), translate/, inpaint/ (opencv_inpaint)
+│  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py, inpaint_try.py
+│  ├─ tests/                       # test_api.py, test_ocr_api.py, test_ocr_engine.py, test_translate.py, test_inpaint.py
 │  └─ requirements*.txt, pyproject.toml
 ├─ test-pages/
 │  ├─ hostile-css.html             # trang CSS xấu để test cách ly Shadow DOM
@@ -208,6 +211,7 @@ mangalens-ai/
 - **Cổng 8000 trên máy user đang bị một tiến trình `python.exe` khác chiếm** (nghe 0.0.0.0, /health trả 404). Chạy backend bằng `--port 8010` và đổi URL backend trong ⚙ Cài đặt, hoặc tắt chương trình kia.
 - Pinch-zoom bằng touchpad (visual viewport) chưa được tính vào device px; browser zoom (Ctrl +/−) đã đúng vì nằm trong devicePixelRatio.
 - Console Windows trên máy này dùng bảng mã cp950: script Python in tiếng Việt có dấu ra console sẽ crash → chỉ in ASCII (hoặc đặt `PYTHONIOENCODING=utf-8`).
+- **Groq key hết hạn (2026-12-02):** `POST /translate` thật → 502, Groq 401 `expired_api_key`. Chưa có `GEMINI_API_KEY` dự phòng. Cần key mới (miễn phí) trong `backend/.env`; không đổi sang provider trả phí.
 - `D:\StudioCode\.claude\launch.json`: `mangalens-popup-preview` (phục vụ `.output/chrome-mv3`, cổng 4173) và `mangalens-test-pages` (serve.py, cổng 5500, `autoPort: false` vì trang test cần đúng 5500) — chỉ dùng để Claude xem trước.
 
 ## Phase 2 — Phát hiện ảnh trên trang
@@ -264,6 +268,15 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 
 **Kiểm thử:** 34 unit test (geometry, coordinates, crop, dataUrl, shortcuts); preview dùng ảnh chụp giả mã hoá toạ độ để chứng minh cắt đúng từng pixel.
 
+## Phase 8 — Xoá chữ gốc + inpainting
+
+| Bước | Nội dung |
+|---|---|
+| 8.1 ✅ | Backend `app/inpaint/opencv_inpaint.py` (`build_text_mask`, `inpaint_text` — D36); `app/api/inpaint.py` (`POST /inpaint`, `parse_boxes`, tối đa 200 khung — D37); `app/api/image_body.py` (đọc body ảnh dùng chung với /ocr: 415/413/400); `scripts/inpaint_try.py` (PaddleOCR → inpaint → ảnh so sánh gốc│mask│kết quả); `tests/test_inpaint.py` 10 test → backend **41 test**. Thử thật: 5/5 ảnh mẫu sạch chữ, 1–5 ms/ảnh; server cổng 8010: /inpaint 200, 8 ms |
+| 8.2 ✅ | Protocol `bg:inpaint` + `background/inpaint.ts` (timeout 15 s, 404 → "backend chưa có API xoá chữ"; `readDetail` chuyển sang `backendClient.ts`); `stores/inpaint.ts` (`results/errors/pending` gắn `capturedAt`, `freshInpaint`, `needsInpaint`); `content/inpaintActions.ts` (hàng đợi tuần tự `requestInpaint`); `TranslationOverlay`: ở inImage tự gửi vùng đang hiện đi xoá chữ, có kết quả → `<img>` ảnh đã xoá chữ đè đúng vùng + chữ dịch nền trong suốt, màu chữ/viền theo `textColorsFor(background)`; chờ/lỗi/partial → nền trắng như 7.1; `InpaintControls` trên panel (ô bật/tắt `inpaintText`, "Đang xoá chữ N vùng…", lỗi). Extension **79 test** + 1 skip. CHƯA thử trên Chrome thật |
+
+**Giới hạn hiện tại:** khung dòng OCR sát viền bong bóng → nét viền nằm trong khung (đã nới) có thể bị coi là chữ và bị xoá mất một đoạn; chữ đè lên tranh/screentone → vá cả khung bằng Telea (mờ, nhoè); chữ dịch có thể tràn ra ngoài bong bóng (nền trong suốt nên không che tranh, chỉ có viền chữ); ảnh "một phần" vẫn che nền trắng.
+
 ## Phase 7 — Hiển thị bản dịch trên trang
 
 | Bước | Nội dung |
@@ -308,6 +321,6 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 
 Dán đoạn sau (kèm toàn bộ file này) cho Claude:
 
-> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D35, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
+> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D37, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
 >
 > Cách làm việc hiện tại: bạn được tự duyệt và commit từng bước (Conventional Commits) khi `npm run check` (extension) và `pytest` (backend, nếu có sửa) đều đạt; bỏ qua checklist kiểm thử thủ công nhưng vẫn liệt kê phần chưa kiểm được. Chỉ dùng LLM miễn phí (Groq → Gemini), không bao giờ tự dùng DeepSeek. API key chỉ nằm trong `backend/.env` (git bỏ qua) — trước khi commit phải kiểm tra không có key trong diff, không dùng `git commit -a`. Backend chạy cổng 8010 (`cd backend; .venv\Scripts\python -m app --port 8010`) vì cổng 8000 bị process khác chiếm.
