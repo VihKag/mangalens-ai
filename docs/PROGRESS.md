@@ -7,7 +7,8 @@
 
 - **Phase:** 8 — Xoá chữ gốc + inpainting (8.1–8.3 xong về code 2026-12-02)
 - **Bước vừa xong:** 8.3 — Bộ ảnh mẫu khó + chấm điểm `residual`; mask mới (ngưỡng mực tương đối, giữ viền bong bóng, phát hiện nền lốm đốm theo số lần đổi dọc chu vi) + tô screentone theo chu kỳ → residual TB 48 % → 9.4 % (đã commit)
-- **Bước tiếp theo:** (1) **GROQ_API_KEY trong `backend/.env` đã hết hạn** — thử dịch thật 2026-12-02 bị Groq trả 401 `expired_api_key` → user tạo key mới (miễn phí) ở console.groq.com rồi dán vào `backend/.env`; (2) user thử Phase 7–8 trên Chrome thật với ảnh truyện thật (chưa ai thử); (3) nếu ổn → **Phase 9** (OCR chữ khó: chữ trên screentone OCR đọc 0 dòng, dấu "——" không vào khung; thứ tự đọc nhiều bong bóng; batch/webtoon). LaMa chỉ cân nhắc nếu ảnh thật cho thấy OpenCV vá tranh quá xấu (D36)
+- **Dịch thật đã chạy (2026-12-02):** user thay GROQ_API_KEY mới → `POST /translate` 200 qua `groq/openai/gpt-oss-120b`; chuỗi OCR → dịch trên 5 ảnh mẫu JA/KO/ZH đúng nghĩa (`scripts/pipeline_try.py`), 0.9–1.4 s/request (request đầu tiên 14.7 s); test tích hợp OCR của extension với backend thật đạt
+- **Bước tiếp theo:** (1) user thử Phase 7–8 trên Chrome thật với ảnh truyện thật (chưa ai thử: khoanh vùng → 🌐 → chế độ "Trong ảnh" → xoá chữ); (2) nếu ổn → **Phase 9** (OCR chữ khó: chữ trên screentone OCR đọc 0 dòng, dấu "——" không vào khung; thứ tự đọc nhiều bong bóng; batch/webtoon). LaMa chỉ cân nhắc nếu ảnh thật cho thấy OpenCV vá tranh quá xấu (D36)
 - **Chế độ làm việc từ 2026-12-02:** user yêu cầu "làm các bước tiếp theo, bỏ qua phần kiểm thử" → không viết checklist thủ công / không kiểm chứng dài trên trình duyệt; vẫn chạy typecheck + unit test + build trước mỗi commit
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
@@ -125,7 +126,7 @@ mangalens-ai/
 │  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
 ├─ backend/                       # FastAPI (xem backend/README.md)
 │  ├─ app/                         # __main__.py, main.py, config.py, env.py, security.py, api/ (health, ocr, translate, inpaint, image_body), ocr/ (types, base, decode, paddle_engine), translate/, inpaint/ (opencv_inpaint)
-│  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py, generate_inpaint_samples.py, inpaint_try.py
+│  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py, generate_inpaint_samples.py, inpaint_try.py, pipeline_try.py (OCR → dịch thật qua HTTP)
 │  ├─ tests/                       # test_api.py, test_ocr_api.py, test_ocr_engine.py, test_translate.py, test_inpaint.py
 │  └─ requirements*.txt, pyproject.toml
 ├─ test-pages/
@@ -213,7 +214,7 @@ mangalens-ai/
 - **Cổng 8000 trên máy user đang bị một tiến trình `python.exe` khác chiếm** (nghe 0.0.0.0, /health trả 404). Chạy backend bằng `--port 8010` và đổi URL backend trong ⚙ Cài đặt, hoặc tắt chương trình kia.
 - Pinch-zoom bằng touchpad (visual viewport) chưa được tính vào device px; browser zoom (Ctrl +/−) đã đúng vì nằm trong devicePixelRatio.
 - Console Windows trên máy này dùng bảng mã cp950: script Python in tiếng Việt có dấu ra console sẽ crash → chỉ in ASCII (hoặc đặt `PYTHONIOENCODING=utf-8`).
-- **Groq key hết hạn (2026-12-02):** `POST /translate` thật → 502, Groq 401 `expired_api_key`. Chưa có `GEMINI_API_KEY` dự phòng. Cần key mới (miễn phí) trong `backend/.env`; không đổi sang provider trả phí.
+- Groq key cũ hết hạn ngày 2026-12-02 (Groq trả 401 `expired_api_key` → backend 502 "Tất cả provider đều lỗi"); user đã thay key mới cùng ngày. Vẫn chưa có `GEMINI_API_KEY` dự phòng → Groq lỗi/hết quota là không dịch được. Không đổi sang provider trả phí.
 - `D:\StudioCode\.claude\launch.json`: `mangalens-popup-preview` (phục vụ `.output/chrome-mv3`, cổng 4173) và `mangalens-test-pages` (serve.py, cổng 5500, `autoPort: false` vì trang test cần đúng 5500) — chỉ dùng để Claude xem trước.
 
 ## Phase 2 — Phát hiện ảnh trên trang
