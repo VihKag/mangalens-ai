@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fitText, textAreaInRegion, textColorsFor, widenBox, wrapText, type MeasureText } from './layout';
+import { bubbleArea, fitText, textAreaInRegion, textColorsFor, widenBox, wrapText, type MeasureText } from './layout';
 
 /** Đo giả: mỗi ký tự rộng 0.5 × cỡ chữ. */
 const measure: MeasureText = (text, fontSize) => text.length * fontSize * 0.5;
@@ -76,5 +76,20 @@ describe('textColorsFor', () => {
     expect(textColorsFor([230, 220, 200])).toEqual({ color: '#000000', halo: '#ffffff' });
     expect(textColorsFor([0, 0, 0])).toEqual({ color: '#ffffff', halo: '#000000' });
     expect(textColorsFor([40, 60, 120])).toEqual({ color: '#ffffff', halo: '#000000' });
+  });
+});
+
+describe('bubbleArea', () => {
+  const size = { width: 200, height: 100 };
+  it('các dòng cùng một bong bóng → khung bong bóng theo tỉ lệ ảnh', () => {
+    const bubble = [20, 10, 120, 90] as const;
+    expect(bubbleArea([0, 1], [bubble, bubble, null], size)).toEqual({ x: 0.1, y: 0.1, width: 0.5, height: 0.8 });
+    expect(bubbleArea([1, 2], [null, bubble, null], size)).toEqual({ x: 0.1, y: 0.1, width: 0.5, height: 0.8 });
+  });
+
+  it('không có bong bóng / hai bong bóng khác nhau / backend cũ ([]) → null', () => {
+    expect(bubbleArea([0], [null], size)).toBeNull();
+    expect(bubbleArea([0, 1], [[0, 0, 50, 50], [60, 0, 120, 50]], size)).toBeNull();
+    expect(bubbleArea([0, 1], [], size)).toBeNull();
   });
 });

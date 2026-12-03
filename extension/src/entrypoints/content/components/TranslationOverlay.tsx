@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { blockTexts } from '@/features/translation-overlay/blocks';
 import {
+  bubbleArea,
   fitText,
   textAreaInRegion,
   textColorsFor,
@@ -111,16 +112,26 @@ function TranslationBox({ item, mode, cleaned }: ItemProps) {
   // inImage: đặt chữ đúng chỗ chữ gốc (theo khung dòng OCR), nới ngang nếu chữ gốc dọc/hẹp.
   // Phase 9.2: vùng nhiều bong bóng → mỗi đoạn bản dịch vào khung bong bóng của nó;
   // không ghép được (số đoạn lệch, ảnh chụp một phần) → cả vùng một khối như Phase 7.
+  // 2026-12-03: đã xoá chữ và backend tìm được lòng bong bóng → chữ dịch lấp đầy bong bóng
+  // (như bản scan dịch); không thì khung chữ gốc nới ngang như Phase 7.
   const ocr = item.ocr.result;
   const perBlock = item.partialCapture ? null : blockTexts(item.text, ocr);
   const pieces = (
-    perBlock ?? [{ text: item.text, boxes: item.partialCapture ? [] : ocr.lines.map((line) => line.box) }]
+    perBlock ?? [
+      {
+        text: item.text,
+        boxes: item.partialCapture ? [] : ocr.lines.map((line) => line.box),
+        lines: item.partialCapture ? [] : ocr.lines.map((_, index) => index),
+      },
+    ]
   ).map((piece) => ({
     text: piece.text,
-    relative: widenBox(
-      textAreaInRegion(piece.boxes, ocr.image) ?? { x: 0, y: 0, width: 1, height: 1 },
-      region.width / region.height,
-    ),
+    relative:
+      (cleaned === undefined ? null : bubbleArea(piece.lines, cleaned.result.bubbles, ocr.image)) ??
+      widenBox(
+        textAreaInRegion(piece.boxes, ocr.image) ?? { x: 0, y: 0, width: 1, height: 1 },
+        region.width / region.height,
+      ),
   }));
 
   // Phase 8: có ảnh đã xoá chữ → đặt ảnh đó đè đúng lên vùng, chữ dịch nền trong suốt.
@@ -161,7 +172,7 @@ function TranslationBox({ item, mode, cleaned }: ItemProps) {
           Math.max(1, box.width - INNER_PADDING_PX * 2),
           Math.max(1, box.height - INNER_PADDING_PX * 2),
           measureText,
-          { minFontSize: 8, maxFontSize: 28, lineHeight: LINE_HEIGHT },
+          { minFontSize: 9, maxFontSize: 30, lineHeight: LINE_HEIGHT },
         );
         return (
           <div

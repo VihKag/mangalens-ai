@@ -7,9 +7,12 @@ Request: giống POST /ocr (D26) — BODY là file ảnh, `Content-Type: image/p
 
 Response (JSON camelCase):
   { "engine": "opencv-telea", "image": "data:image/png;base64,…", "width": 200, "height": 260,
-    "background": [255, 255, 255], "maskRatio": 0.08, "elapsedMs": 4.2 }
+    "background": [255, 255, 255], "maskRatio": 0.08, "elapsedMs": 4.2,
+    "bubbles": [[12, 20, 180, 230], null] }
   `image` = ảnh đã xoá chữ, cùng kích thước ảnh gửi lên (data URL để extension dùng thẳng làm <img src>).
   `background` = màu nền quanh chữ (R, G, B) → extension chọn màu chữ dịch (đen/trắng).
+  `bubbles` (2026-12-03) = với MỖI khung trong `boxes`: khung chữ nhật trong lòng bong bóng chứa nó
+  (x1,y1,x2,y2, pixel ảnh) hoặc null — extension vẽ bản dịch lấp đầy bong bóng (app/inpaint/bubbles.py).
 """
 
 import base64
@@ -22,7 +25,8 @@ from pydantic.alias_generators import to_camel
 from starlette.concurrency import run_in_threadpool
 
 from app.api.image_body import IMAGE_BODY_OPENAPI, read_image_body
-from app.inpaint.opencv_inpaint import ENGINE_NAME, Box, inpaint_text
+from app.inpaint.bubbles import find_bubbles
+from app.inpaint.opencv_inpaint import ENGINE_NAME, Box, InpaintResult, inpaint_text
 from app.security import CLIENT_HEADER
 
 router = APIRouter()
@@ -42,6 +46,7 @@ class InpaintResponse(CamelModel):
     background: tuple[int, int, int]
     mask_ratio: float
     elapsed_ms: float
+    bubbles: list[tuple[int, int, int, int] | None]
 
 
 def parse_boxes(raw: str) -> list[Box]:
@@ -77,7 +82,11 @@ async def inpaint(
         raise HTTPException(422, f"Tham số boxes không hợp lệ: {err}") from err
 
     image = await read_image_body(request)
-    result = await run_in_threadpool(inpaint_text, image, parsed)
+    def work() -> tuple[InpaintResult, list[Box | None]]:
+        result = inpaint_text(image, parsed)
+        return result, find_bubbles(result.image, parsed)
+
+    result, bubbles = await run_in_threadpool(work)
 
     ok, encoded = cv2.imencode(".png", result.image)
     if not ok:
@@ -91,4 +100,5 @@ async def inpaint(
         background=result.background,
         mask_ratio=round(result.mask_ratio, 4),
         elapsed_ms=round(result.elapsed_ms, 1),
+        bubbles=bubbles,
     )

@@ -13,6 +13,7 @@ const RESULT: InpaintResult = {
   background: [255, 255, 255],
   maskRatio: 0.1,
   elapsedMs: 2,
+  bubbles: [],
 };
 
 const capture = (capturedAt: number): RegionCapture => ({

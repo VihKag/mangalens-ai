@@ -163,6 +163,11 @@ export interface InpaintResult {
   /** Tỉ lệ pixel đã bị tô lại (0–1). */
   maskRatio: number;
   elapsedMs: number;
+  /**
+   * 2026-12-03: với MỖI khung trong `boxes` — khung trong lòng bong bóng chứa dòng đó (pixel ảnh),
+   * null nếu không có bong bóng rõ ràng. Backend cũ không trả → [].
+   */
+  bubbles: (PixelBox | null)[];
 }
 
 export interface ProtocolMap {

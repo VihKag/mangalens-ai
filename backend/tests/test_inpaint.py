@@ -117,6 +117,7 @@ def test_api_returns_cleaned_png_data_url(client: TestClient) -> None:
     decoded = cv2.imdecode(np.frombuffer(base64.b64decode(body["image"][len(prefix) :]), np.uint8), cv2.IMREAD_COLOR)
     assert decoded.shape == image.shape
     assert decoded[40:80, 48:150].min() >= 240  # chữ đen đã biến mất
+    assert body["bubbles"] == [None]  # chữ trên nền trắng mở (không viền bong bóng)
 
 
 def test_api_rejects_bad_boxes(client: TestClient) -> None:

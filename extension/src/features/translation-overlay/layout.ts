@@ -77,6 +77,33 @@ export function widenBox(box: RelativeBox, regionAspect: number, minAspect = 0.8
   return { ...box, x, width };
 }
 
+/**
+ * Khung bong bóng (2026-12-03, từ /inpaint) của một đoạn chữ → toạ độ tương đối 0–1.
+ * Chỉ dùng khi các dòng của đoạn nằm trong ĐÚNG MỘT bong bóng (nhiều bong bóng / không có → null).
+ */
+export function bubbleArea(
+  lineIndices: readonly number[],
+  bubbles: readonly (readonly [number, number, number, number] | null)[],
+  imageSize: { width: number; height: number },
+): RelativeBox | null {
+  if (imageSize.width <= 0 || imageSize.height <= 0) return null;
+  let found: readonly [number, number, number, number] | null = null;
+  for (const index of lineIndices) {
+    const bubble = bubbles[index];
+    if (bubble === undefined || bubble === null) continue;
+    if (found !== null && found.some((value, i) => value !== bubble[i])) return null;
+    found = bubble;
+  }
+  if (found === null) return null;
+  const [x1, y1, x2, y2] = found;
+  const left = clamp01(Math.min(x1, x2) / imageSize.width);
+  const top = clamp01(Math.min(y1, y2) / imageSize.height);
+  const right = clamp01(Math.max(x1, x2) / imageSize.width);
+  const bottom = clamp01(Math.max(y1, y2) / imageSize.height);
+  if (right <= left || bottom <= top) return null;
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 /** Ngắt dòng theo từ; một từ dài hơn cả dòng thì cắt theo ký tự. Giữ xuống dòng có sẵn. */
 export function wrapText(text: string, maxWidth: number, fontSize: number, measure: MeasureText): string[] {
   const lines: string[] = [];

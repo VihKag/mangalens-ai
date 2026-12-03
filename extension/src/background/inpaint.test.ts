@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 
 import { CLIENT_HEADER, CLIENT_HEADER_VALUE } from './backendClient';
-import { encodeBoxes, inpaintImage, isInpaintResponse } from './inpaint';
+import { encodeBoxes, inpaintImage, isInpaintResponse, readBubbles } from './inpaint';
 
 const PNG_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
@@ -15,6 +15,7 @@ const BACKEND_BODY = {
   background: [255, 250, 240],
   maskRatio: 0.08,
   elapsedMs: 3.2,
+  bubbles: [[0, 0, 40, 50], null],
 };
 
 function mockBackend(backend: (url: string, init?: RequestInit) => Promise<Response>) {
@@ -50,6 +51,14 @@ describe('encodeBoxes', () => {
   });
 });
 
+describe('readBubbles', () => {
+  it('giữ khung hợp lệ, phần tử sai → null; thiếu hoặc lệch số khung → []', () => {
+    expect(readBubbles([[1, 2, 3, 4], 'x', null], 3)).toEqual([[1, 2, 3, 4], null, null]);
+    expect(readBubbles(undefined, 2)).toEqual([]);
+    expect(readBubbles([[1, 2, 3, 4]], 2)).toEqual([]);
+  });
+});
+
 describe('inpaintImage', () => {
   it('gửi POST /inpaint?boxes=… với body là ảnh + header, đổi `image` thành `dataUrl`', async () => {
     const calls = mockBackend(async () => json(200, BACKEND_BODY));
@@ -69,6 +78,7 @@ describe('inpaintImage', () => {
       background: [255, 250, 240],
       maskRatio: 0.08,
       elapsedMs: 3.2,
+      bubbles: [[0, 0, 40, 50], null],
     });
     const [call] = calls;
     expect(call?.url).toBe(`http://127.0.0.1:8000/inpaint?boxes=${encodeURIComponent('1,2,30,40;5,6,7,8')}`);

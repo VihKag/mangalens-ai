@@ -76,6 +76,8 @@ export interface BlockText {
   text: string;
   /** Khung các dòng OCR của bong bóng này (pixel ảnh chụp). */
   boxes: [number, number, number, number][];
+  /** Chỉ số các dòng đó trong `OcrResult.lines` (tra khung bong bóng của /inpaint). */
+  lines: number[];
 }
 
 /**
@@ -91,7 +93,7 @@ export function blockTexts(translation: string, ocr: OcrResult): BlockText[] | n
   for (const [index, block] of blocks.entries()) {
     const boxes = block.lines.map((line) => ocr.lines[line]?.box).filter((box) => box !== undefined);
     if (boxes.length === 0) return null;
-    result.push({ text: parts[index] ?? '', boxes });
+    result.push({ text: parts[index] ?? '', boxes, lines: block.lines });
   }
   return result;
 }

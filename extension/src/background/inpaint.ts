@@ -2,7 +2,7 @@
  * bg:inpaint — gửi ảnh vùng + khung các dòng OCR lên backend POST /inpaint (Phase 8.2),
  * nhận lại ảnh đã xoá chữ gốc. Cùng cách gọi như bg:ocrImage (D5, D26).
  */
-import type { InpaintRequest, InpaintResult } from '@/messaging/protocol';
+import type { InpaintRequest, InpaintResult, PixelBox } from '@/messaging/protocol';
 
 import { backendFetch, readDetail } from './backendClient';
 
@@ -17,6 +17,16 @@ interface BackendInpaintResponse {
   background: [number, number, number];
   maskRatio: number;
   elapsedMs: number;
+  bubbles?: unknown;
+}
+
+const isPixelBox = (value: unknown): value is PixelBox =>
+  Array.isArray(value) && value.length === 4 && value.every((n) => typeof n === 'number' && Number.isFinite(n));
+
+/** `bubbles` từ backend → mảng khung hợp lệ (phần tử sai → null); thiếu / sai độ dài → []. */
+export function readBubbles(raw: unknown, boxCount: number): (PixelBox | null)[] {
+  if (!Array.isArray(raw) || raw.length !== boxCount) return [];
+  return raw.map((item) => (isPixelBox(item) ? item : null));
 }
 
 export function isInpaintResponse(value: unknown): value is BackendInpaintResponse {
@@ -77,5 +87,6 @@ export async function inpaintImage(request: InpaintRequest): Promise<InpaintResu
     background: body.background,
     maskRatio: body.maskRatio,
     elapsedMs: body.elapsedMs,
+    bubbles: readBubbles(body.bubbles, request.boxes.length),
   };
 }
