@@ -3,7 +3,7 @@
  * File này chỉ chứa type + hằng số — KHÔNG gọi API của Chrome,
  * nên dùng được ở mọi nơi (popup, options, content, background).
  */
-import type { SourceLang } from '@/messaging/protocol';
+import type { SourceLang, TargetLang } from '@/messaging/protocol';
 
 /** Danh sách phong cách dịch. `as const` giúp TypeScript hiểu đây là tuple cố định. */
 export const TRANSLATION_STYLES = ['natural', 'casual', 'formal', 'literal', 'manga'] as const;
@@ -36,7 +36,8 @@ export const DISPLAY_MODES = ['popup', 'inImage'] as const;
 
 export type DisplayMode = (typeof DISPLAY_MODES)[number];
 
-export const DEFAULT_DISPLAY_MODE: DisplayMode = 'popup';
+// 2026-12-03: mặc định vẽ đè lên bong bóng (user: "dịch và hiển thị đè lên bóng chat").
+export const DEFAULT_DISPLAY_MODE: DisplayMode = 'inImage';
 
 export const DISPLAY_MODE_INFO: Record<DisplayMode, { label: string; hint: string; available: boolean }> = {
   popup: {
@@ -46,7 +47,7 @@ export const DISPLAY_MODE_INFO: Record<DisplayMode, { label: string; hint: strin
   },
   inImage: {
     label: 'Trong ảnh',
-    hint: 'Vẽ bản dịch đè lên đúng chỗ chữ gốc (nền trắng, cỡ chữ tự co cho vừa).',
+    hint: 'Xoá chữ gốc và vẽ bản dịch đè lên bong bóng thoại (cỡ chữ tự co cho vừa).',
     available: true,
   },
 };
@@ -56,7 +57,7 @@ export function isDisplayMode(value: unknown): value is DisplayMode {
 }
 
 /** Ngôn ngữ chữ trong truyện (đầu vào OCR, Phase 4.4). */
-export const SOURCE_LANGS: readonly SourceLang[] = ['ja', 'ko', 'zh'];
+export const SOURCE_LANGS: readonly SourceLang[] = ['ja', 'ko', 'zh', 'en'];
 
 export const DEFAULT_SOURCE_LANG: SourceLang = 'ja';
 
@@ -64,8 +65,26 @@ export const SOURCE_LANG_INFO: Record<SourceLang, { label: string; hint: string 
   ja: { label: 'Tiếng Nhật (manga)', hint: 'Đọc được cả chữ dọc.' },
   ko: { label: 'Tiếng Hàn (manhwa / webtoon)', hint: 'Hangul.' },
   zh: { label: 'Tiếng Trung (manhua)', hint: 'Giản thể và phồn thể.' },
+  en: { label: 'Tiếng Anh (comic)', hint: 'Chữ Latin.' },
 };
 
 export function isSourceLang(value: unknown): value is SourceLang {
   return typeof value === 'string' && (SOURCE_LANGS as readonly string[]).includes(value);
+}
+
+/** Ngôn ngữ bản dịch (2026-12-03). Dịch chéo được, miễn khác ngôn ngữ truyện. */
+export const TARGET_LANGS: readonly TargetLang[] = ['vi', 'en', 'ja', 'ko', 'zh'];
+
+export const DEFAULT_TARGET_LANG: TargetLang = 'vi';
+
+export const TARGET_LANG_INFO: Record<TargetLang, { label: string }> = {
+  vi: { label: 'Tiếng Việt' },
+  en: { label: 'Tiếng Anh' },
+  ja: { label: 'Tiếng Nhật' },
+  ko: { label: 'Tiếng Hàn' },
+  zh: { label: 'Tiếng Trung (giản thể)' },
+};
+
+export function isTargetLang(value: unknown): value is TargetLang {
+  return typeof value === 'string' && (TARGET_LANGS as readonly string[]).includes(value);
 }

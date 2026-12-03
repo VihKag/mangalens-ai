@@ -68,7 +68,10 @@ export async function translate(request: TranslateRequest): Promise<TranslateRes
   );
 
   // 1. Tra cache (trừ khi user bấm "dịch lại").
-  const keys = await Promise.all(request.items.map((item) => cacheKey(request.lang, request.style, glossary, item.text)));
+  // Đích tiếng Việt giữ khoá cũ (cache có sẵn vẫn dùng được); đích khác → khoá riêng "ja>en".
+  const targetLang = request.targetLang ?? 'vi';
+  const keyLang = targetLang === 'vi' ? request.lang : `${request.lang}>${targetLang}`;
+  const keys = await Promise.all(request.items.map((item) => cacheKey(keyLang, request.style, glossary, item.text)));
   const cached = request.force === true ? new Map() : await readCache(keys);
 
   const results = new Map<string, { translation: string; fromCache: boolean }>();
@@ -89,6 +92,7 @@ export async function translate(request: TranslateRequest): Promise<TranslateRes
     const chunk = missing.slice(start, start + MAX_ITEMS_PER_REQUEST);
     const response = await callBackend({
       lang: request.lang,
+      targetLang,
       style: request.style,
       items: chunk.map(({ id, text }) => ({ id, text })),
       glossary,

@@ -79,6 +79,20 @@ describe('translate', () => {
     expect(result.provider).toBe('groq');
   });
 
+  it('ngôn ngữ đích: gửi targetLang (mặc định vi); đổi đích → cache riêng, không lấy bản tiếng Việt', async () => {
+    const calls = mockBackend();
+    await translate(REQUEST);
+    expect((calls[0]?.body as { targetLang?: string }).targetLang).toBe('vi');
+
+    const english = await translate({ ...REQUEST, targetLang: 'en' });
+    expect(calls).toHaveLength(2);
+    expect((calls[1]?.body as { targetLang?: string }).targetLang).toBe('en');
+    expect(english.items[0]?.fromCache).toBe(false);
+
+    await translate({ ...REQUEST, targetLang: 'en' });
+    expect(calls).toHaveLength(2); // lần 2 cùng đích → cache
+  });
+
   it('lần 2 cùng chữ → lấy từ cache, KHÔNG gọi backend; force → gọi lại', async () => {
     const calls = mockBackend();
     await translate(REQUEST);

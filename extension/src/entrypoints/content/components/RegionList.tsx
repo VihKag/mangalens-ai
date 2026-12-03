@@ -1,11 +1,21 @@
 import { useStorageItem } from '@/hooks/useStorageItem';
-import { displayModeItem, sourceLangItem } from '@/storage/settings';
+import { displayModeItem, sourceLangItem, targetLangItem } from '@/storage/settings';
 import { useCaptureJob } from '@/stores/captureJob';
 import { enterRegionMode } from '@/stores/interactionMode';
 import { useOcr } from '@/stores/ocr';
 import { useRegions, type Region } from '@/stores/regions';
 import { useTranslation } from '@/stores/translation';
-import { DISPLAY_MODE_INFO, DISPLAY_MODES, SOURCE_LANG_INFO, SOURCE_LANGS, isDisplayMode, isSourceLang } from '@/types/settings';
+import {
+  DISPLAY_MODE_INFO,
+  DISPLAY_MODES,
+  SOURCE_LANG_INFO,
+  SOURCE_LANGS,
+  TARGET_LANG_INFO,
+  TARGET_LANGS,
+  isDisplayMode,
+  isSourceLang,
+  isTargetLang,
+} from '@/types/settings';
 
 import { captureAllRegions } from '../captureActions';
 import { ocrAllRegions } from '../ocrActions';
@@ -24,6 +34,7 @@ export function RegionList() {
   const ocrStatus = useOcr((state) => state.status);
   const translateStatus = useTranslation((state) => state.status);
   const sourceLang = useStorageItem(sourceLangItem, isSourceLang);
+  const targetLang = useStorageItem(targetLangItem, isTargetLang);
   const displayMode = useStorageItem(displayModeItem, isDisplayMode);
   const overlayVisible = useTranslation((state) => state.overlayVisible);
 
@@ -83,6 +94,25 @@ export function RegionList() {
           {SOURCE_LANGS.map((lang) => (
             <option key={lang} value={lang}>
               {SOURCE_LANG_INFO[lang].label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+        Dịch sang
+        <select
+          value={targetLang.value}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (isTargetLang(next)) void targetLang.setValue(next);
+          }}
+          disabled={!targetLang.isLoaded || isBusy}
+          className="rounded border border-slate-300 bg-white px-1 py-0.5 text-[11px]"
+        >
+          {TARGET_LANGS.map((lang) => (
+            <option key={lang} value={lang} disabled={lang === sourceLang.value}>
+              {TARGET_LANG_INFO[lang].label}
             </option>
           ))}
         </select>

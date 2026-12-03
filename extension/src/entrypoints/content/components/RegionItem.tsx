@@ -1,9 +1,12 @@
 import { useState } from 'react';
 
 import { copyText } from '@/lib/clipboard';
+import { useStorageItem } from '@/hooks/useStorageItem';
+import { targetLangItem } from '@/storage/settings';
 import { averageScore, freshOcr, useOcr } from '@/stores/ocr';
 import { useRegions, type Region } from '@/stores/regions';
 import { freshTranslation, useTranslation } from '@/stores/translation';
+import { isTargetLang } from '@/types/settings';
 
 import { runCapture } from '../captureActions';
 import { runOcr } from '../ocrActions';
@@ -37,12 +40,14 @@ export function RegionItem({ region, order, isBusy, onFocus }: RegionItemProps) 
   );
   const edit = useOcr((state) => state.edits[region.id]);
   const ocrError = useOcr((state) => state.errors[region.id]);
+  const targetLang = useStorageItem(targetLangItem, isTargetLang).value;
   const score = ocr === undefined ? null : averageScore(ocr);
   const text = edit ?? ocr?.result.text ?? '';
   // Bản dịch chỉ hiện khi còn khớp chữ gốc hiện tại (user sửa chữ OCR → phải dịch lại).
   const translation = freshTranslation(
     useTranslation((state) => state.results[region.id]),
     ocr === undefined ? undefined : text,
+    targetLang,
   );
   const translationEdit = useTranslation((state) => state.edits[region.id]);
   const shownTranslation = translationEdit ?? translation?.translation ?? '';

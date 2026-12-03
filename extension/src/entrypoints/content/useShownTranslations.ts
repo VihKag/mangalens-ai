@@ -1,6 +1,9 @@
+import { useStorageItem } from '@/hooks/useStorageItem';
+import { targetLangItem } from '@/storage/settings';
 import { freshOcr, useOcr, type RegionOcr } from '@/stores/ocr';
 import { useRegions, type Region, type RegionCapture } from '@/stores/regions';
 import { freshTranslation, useTranslation } from '@/stores/translation';
+import { isTargetLang } from '@/types/settings';
 
 export interface ShownTranslation {
   region: Region;
@@ -25,6 +28,7 @@ export function useShownTranslations(): ShownTranslation[] {
   const ocrEdits = useOcr((state) => state.edits);
   const translations = useTranslation((state) => state.results);
   const translationEdits = useTranslation((state) => state.edits);
+  const targetLang = useStorageItem(targetLangItem, isTargetLang).value;
 
   const shown: ShownTranslation[] = [];
   regions.forEach((region, index) => {
@@ -32,7 +36,7 @@ export function useShownTranslations(): ShownTranslation[] {
     const ocr = freshOcr(ocrResults[region.id], capture);
     if (ocr === undefined || capture === undefined) return;
     const sourceText = ocrEdits[region.id] ?? ocr.result.text;
-    const translation = freshTranslation(translations[region.id], sourceText);
+    const translation = freshTranslation(translations[region.id], sourceText, targetLang);
     if (translation === undefined) return;
     const text = (translationEdits[region.id] ?? translation.translation).trim();
     if (text === '') return;

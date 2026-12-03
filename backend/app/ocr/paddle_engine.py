@@ -10,6 +10,7 @@ Bọc PaddleOCR 3.x (Phase 4.2).
 Model PaddleOCR 3.7 chọn theo `lang` (đọc từ mã nguồn paddleocr/_pipelines/ocr.py):
     japan, ch → PP-OCRv6_medium_det + PP-OCRv6_medium_rec  (một model cho cả Trung + Nhật)
     korean    → PP-OCRv5_server_det + korean_PP-OCRv5_mobile_rec
+    en        → model tiếng Anh của PaddleOCR (truyện tiếng Anh — thêm 2026-12-03)
 """
 
 import os
@@ -32,7 +33,7 @@ truststore.inject_into_ssl()
 # Bỏ bước PaddleX dò tốc độ các nơi chứa model mỗi lần import (chậm, không cần).
 os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 
-PADDLE_LANG: dict[Lang, str] = {"ja": "japan", "ko": "korean", "zh": "ch"}
+PADDLE_LANG: dict[Lang, str] = {"ja": "japan", "ko": "korean", "zh": "ch", "en": "en"}
 
 # Phase 9.3 (dịch cả ảnh): bước PHÁT HIỆN chữ chiếm gần hết thời gian và tăng theo diện tích ảnh
 # (đo trên máy này, oneDNN tắt: ảnh 2240×2080 mất 43 s với mặc định, 17.6 s khi thu cạnh dài về 960).

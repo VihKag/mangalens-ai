@@ -8,6 +8,10 @@ from app.ocr.types import Lang
 Style = Literal["natural", "casual", "formal", "literal", "manga"]
 STYLES: tuple[Style, ...] = ("natural", "casual", "formal", "literal", "manga")
 
+# Ngôn ngữ ĐÍCH (2026-12-03): mặc định tiếng Việt; dịch chéo được giữa mọi ngôn ngữ đã hỗ trợ.
+TargetLang = Literal["vi", "en", "ja", "ko", "zh"]
+TARGET_LANGS: tuple[TargetLang, ...] = ("vi", "en", "ja", "ko", "zh")
+
 
 @dataclass(frozen=True)
 class SourceItem:
@@ -34,6 +38,7 @@ class TranslateJob:
     glossary: list[GlossaryEntry] = field(default_factory=list)
     # Vài câu thoại trước đó (bản gốc) — giúp AI hiểu ngữ cảnh, xưng hô.
     context: list[str] = field(default_factory=list)
+    target: TargetLang = "vi"
 
 
 @dataclass(frozen=True)

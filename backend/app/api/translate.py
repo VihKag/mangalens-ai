@@ -2,7 +2,7 @@
 POST /translate — dịch chữ của nhiều vùng một lần (Phase 5.1).
 
 Request (JSON camelCase):
-  { "lang": "ja", "style": "manga",
+  { "lang": "ja", "targetLang": "vi", "style": "manga",      ← targetLang mặc định "vi"
     "items": [{"id": "r-1", "text": "おはよう！"}, …],          ← thứ tự đọc
     "glossary": [{"source": "ナルト", "target": "Naruto", "note": "nhân vật chính"}],
     "context": ["câu thoại trước đó…"] }
@@ -21,7 +21,7 @@ from starlette.concurrency import run_in_threadpool
 from app.ocr.types import Lang
 from app.security import CLIENT_HEADER
 from app.translate.service import NoProviderError, TranslateError, Translator
-from app.translate.types import GlossaryEntry, SourceItem, Style, TranslateJob
+from app.translate.types import GlossaryEntry, SourceItem, Style, TargetLang, TranslateJob
 
 router = APIRouter()
 
@@ -43,6 +43,7 @@ class GlossaryIn(CamelModel):
 
 class TranslateRequest(CamelModel):
     lang: Lang
+    target_lang: TargetLang = "vi"
     style: Style = "natural"
     items: list[ItemIn] = Field(min_length=1, max_length=50)
     glossary: list[GlossaryIn] = Field(default_factory=list, max_length=300)
@@ -66,14 +67,17 @@ def get_translator(request: Request) -> Translator:
     return translator
 
 
-@router.post("/translate", response_model=TranslateResponse, summary="Dịch chữ các vùng sang tiếng Việt")
+@router.post("/translate", response_model=TranslateResponse, summary="Dịch chữ các vùng sang ngôn ngữ đích (mặc định tiếng Việt)")
 async def translate(
     body: TranslateRequest,
     translator: Annotated[Translator, Depends(get_translator)],
     client: Annotated[str, Header(alias=CLIENT_HEADER, description='Luôn là "extension"')],
 ) -> TranslateResponse:
+    if body.lang == body.target_lang:
+        raise HTTPException(422, "Ngôn ngữ nguồn và ngôn ngữ đích trùng nhau.")
     job = TranslateJob(
         lang=body.lang,
+        target=body.target_lang,
         style=body.style,
         # Vùng không có chữ → không gửi cho AI (tiết kiệm token), trả về chuỗi rỗng.
         items=[SourceItem(id=item.id, text=item.text) for item in body.items if item.text.strip()],

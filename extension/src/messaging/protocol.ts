@@ -73,7 +73,10 @@ export interface CaptureRegionsResult {
 }
 
 /** Ngôn ngữ chữ trong ảnh — khớp với backend (`?lang=` của POST /ocr). */
-export type SourceLang = 'ja' | 'ko' | 'zh';
+export type SourceLang = 'ja' | 'ko' | 'zh' | 'en';
+
+/** Ngôn ngữ ĐÍCH của bản dịch (2026-12-03) — khớp `targetLang` của POST /translate. */
+export type TargetLang = 'vi' | 'en' | 'ja' | 'ko' | 'zh';
 
 /** Một dòng chữ OCR đọc được (Phase 4.4). `box` = [x1, y1, x2, y2] theo pixel ảnh gửi lên. */
 export interface OcrLine {
@@ -122,6 +125,8 @@ export interface GlossaryEntry {
 /** Yêu cầu dịch (Phase 5.3). Các mục theo THỨ TỰ ĐỌC; `id` = id vùng. */
 export interface TranslateRequest {
   lang: SourceLang;
+  /** Mặc định 'vi'. */
+  targetLang?: TargetLang;
   style: TranslationStyleName;
   items: { id: string; text: string }[];
   /** Vài câu gốc ngay trước các mục này — để AI hiểu ngữ cảnh khi chỉ dịch 1 vùng. */

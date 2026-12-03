@@ -141,3 +141,36 @@ def test_health_lists_configured_translators() -> None:
     provider = FakeProvider("groq", [])
     body = client_with(Translator([provider])).get("/health").json()
     assert body["translators"] == ["groq"]
+
+
+# ---------------------------------------------------------------- ngôn ngữ đích (2026-12-03)
+
+
+def test_prompt_for_other_target_is_english_without_vietnamese_rules() -> None:
+    job = TranslateJob(lang="ko", style="manga", items=[SourceItem("a", "안녕")], context=["뭐야"], target="en")
+    system = build_system_prompt(job)
+    assert "from Korean into English" in system
+    assert "tao–mày" not in system and "tiếng Việt" not in system
+    user = build_user_prompt(job)
+    assert user.startswith("Translate the items") and "context_before" in user and "안녕" in user
+
+
+def test_prompt_for_chinese_target_asks_simplified() -> None:
+    job = TranslateJob(lang="en", style="natural", items=[SourceItem("a", "Hi")], target="zh")
+    assert "from English into Chinese (Simplified Chinese)" in build_system_prompt(job)
+
+
+def test_api_passes_target_lang_and_rejects_same_language() -> None:
+    seen: list[str] = []
+
+    class Recorder(FakeProvider):
+        def complete_json(self, system: str, user: str) -> str:
+            seen.append(system)
+            return super().complete_json(system, user)
+
+    client = client_with(Translator([Recorder("groq", ['{"items": [{"id": "a", "translation": "Hello"}]}'])]))
+    response = post(client, {"lang": "ja", "targetLang": "en", "items": [{"id": "a", "text": "やあ"}]})
+    assert response.status_code == 200  # type: ignore[attr-defined]
+    assert "into English" in seen[0]
+    assert post(client, {"lang": "en", "targetLang": "en", "items": [{"id": "a", "text": "Hi"}]}).status_code == 422  # type: ignore[attr-defined]
+    assert post(client, {"lang": "ja", "targetLang": "fr", "items": [{"id": "a", "text": "x"}]}).status_code == 422  # type: ignore[attr-defined]

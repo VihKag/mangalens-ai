@@ -11,11 +11,11 @@
  */
 import { collapseResults, expandItems } from '@/features/translation-overlay/blocks';
 import { sendToBackground } from '@/messaging/core';
-import { sourceLangItem, translationStyleItem } from '@/storage/settings';
+import { sourceLangItem, targetLangItem, translationStyleItem } from '@/storage/settings';
 import { freshOcr, useOcr } from '@/stores/ocr';
 import { useRegions } from '@/stores/regions';
 import { useTranslation } from '@/stores/translation';
-import { isSourceLang, isTranslationStyle } from '@/types/settings';
+import { isSourceLang, isTargetLang, isTranslationStyle, SOURCE_LANG_INFO } from '@/types/settings';
 
 import { runOcr } from './ocrActions';
 
@@ -55,12 +55,26 @@ export async function runTranslate(regionIds: readonly string[], options: { forc
     .map((region) => regionSourceText(region.id))
     .filter((text): text is string => text !== undefined && text.trim() !== '');
 
-  const [style, lang] = await Promise.all([translationStyleItem.getValue(), sourceLangItem.getValue()]);
+  const [style, storedLang, storedTarget] = await Promise.all([
+    translationStyleItem.getValue(),
+    sourceLangItem.getValue(),
+    targetLangItem.getValue(),
+  ]);
+  const lang = isSourceLang(storedLang) ? storedLang : 'ja';
+  const targetLang = isTargetLang(storedTarget) ? storedTarget : 'vi';
+  if (lang === targetLang) {
+    store.setStatus({
+      kind: 'error',
+      message: `Truyện đang là ${SOURCE_LANG_INFO[lang].label} — chọn ngôn ngữ "Dịch sang" khác.`,
+    });
+    return;
+  }
 
   store.setStatus({ kind: 'working', total: items.length });
   try {
     const result = await sendToBackground('bg:translate', {
-      lang: isSourceLang(lang) ? lang : 'ja',
+      lang,
+      targetLang,
       style: isTranslationStyle(style) ? style : 'natural',
       items: expandItems(items),
       context,
@@ -79,6 +93,7 @@ export async function runTranslate(regionIds: readonly string[], options: { forc
         sourceText: item.text,
         provider: translated.fromCache ? 'cache' : result.provider,
         fromCache: translated.fromCache,
+        targetLang,
       });
       ok += 1;
     }

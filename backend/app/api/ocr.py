@@ -80,7 +80,7 @@ def get_ocr_engine(request: Request) -> OcrEngine:
 async def ocr(
     request: Request,
     engine: Annotated[OcrEngine, Depends(get_ocr_engine)],
-    lang: Annotated[Lang, Query(description="Ngôn ngữ chữ trong ảnh: ja | ko | zh")],
+    lang: Annotated[Lang, Query(description="Ngôn ngữ chữ trong ảnh: ja | ko | zh | en")],
     # Middleware (app/security.py) đã kiểm tra header này; khai báo lại ở đây chỉ để
     # trang /docs hiện ô nhập → bấm "Try it out" trên Swagger cũng gửi được.
     client: Annotated[str, Header(alias=CLIENT_HEADER, description='Luôn là "extension"')],

@@ -10,7 +10,7 @@ có thể đứng trước cột phải, các bong bóng lộn xộn. Ở đây:
     → cùng một bong bóng (union-find, nên chuỗi cột/dòng liền nhau đều vào một khối).
  3. Thứ tự trong khối: chữ dọc → cột PHẢI trước (kiểu Nhật); chữ ngang → trên xuống, trái sang phải.
  4. Thứ tự khối: chia hàng theo chiều dọc (khối chồng lên khối đầu hàng ≥ 30 % chiều cao),
-    hàng trên trước; trong hàng: manga Nhật (ja) PHẢI → TRÁI, manhwa/manhua (ko, zh) TRÁI → PHẢI.
+    hàng trên trước; trong hàng: manga Nhật (ja) PHẢI → TRÁI, manhwa/manhua/truyện Anh (ko, zh, en) TRÁI → PHẢI.
 """
 
 from dataclasses import dataclass
@@ -23,7 +23,7 @@ GAP_FACTOR = 0.8
 VERTICAL_ASPECT = 1.5  # cao/rộng ≥ 1.5 → cột chữ dọc; rộng/cao ≥ 1.5 → dòng ngang; giữa = chưa rõ
 JUNK_MAX_SCORE = 0.8
 ROW_OVERLAP = 0.3
-RIGHT_TO_LEFT: dict[Lang, bool] = {"ja": True, "ko": False, "zh": False}
+RIGHT_TO_LEFT: dict[Lang, bool] = {"ja": True, "ko": False, "zh": False, "en": False}
 
 
 @dataclass(frozen=True)

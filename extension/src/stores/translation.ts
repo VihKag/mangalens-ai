@@ -6,11 +6,15 @@
  */
 import { create } from 'zustand';
 
+import type { TargetLang } from '@/messaging/protocol';
+
 export interface RegionTranslation {
   translation: string;
   sourceText: string;
   provider: string;
   fromCache: boolean;
+  /** Ngôn ngữ của bản dịch (2026-12-03); thiếu = 'vi'. */
+  targetLang?: TargetLang;
 }
 
 export type TranslateJobStatus =
@@ -51,10 +55,13 @@ export const useTranslation = create<TranslationState>()((set) => ({
   setStatus: (status) => set({ status }),
 }));
 
+/** Bản dịch còn khớp chữ gốc hiện tại VÀ ngôn ngữ đích đang chọn (đổi đích → bản cũ ẩn, dịch lại). */
 export function freshTranslation(
   entry: RegionTranslation | undefined,
   currentSourceText: string | undefined,
+  targetLang: TargetLang = 'vi',
 ): RegionTranslation | undefined {
   if (entry === undefined || currentSourceText === undefined) return undefined;
+  if ((entry.targetLang ?? 'vi') !== targetLang) return undefined;
   return entry.sourceText === currentSourceText ? entry : undefined;
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { BrandHeader } from '@/components/BrandHeader';
 import { SourceLangSelect } from '@/components/settings/SourceLangSelect';
 import { StyleSelect } from '@/components/settings/StyleSelect';
+import { TargetLangSelect } from '@/components/settings/TargetLangSelect';
 import { useStorageItem } from '@/hooks/useStorageItem';
 import { isValidBackendUrl } from '@/lib/backendUrl';
 import {
@@ -11,9 +12,10 @@ import {
   glossaryItem,
   resetAllSettings,
   sourceLangItem,
+  targetLangItem,
   translationStyleItem,
 } from '@/storage/settings';
-import { isDisplayMode, isSourceLang, isTranslationStyle } from '@/types/settings';
+import { isDisplayMode, isSourceLang, isTargetLang, isTranslationStyle } from '@/types/settings';
 
 import { BackendUrlField } from './components/BackendUrlField';
 import { DisplayModeField } from './components/DisplayModeField';
@@ -29,11 +31,12 @@ function App() {
   const displayMode = useStorageItem(displayModeItem, isDisplayMode);
   const backendUrl = useStorageItem(backendUrlItem, isValidBackendUrl);
   const sourceLang = useStorageItem(sourceLangItem, isSourceLang);
+  const targetLang = useStorageItem(targetLangItem, isTargetLang);
   const glossary = useStorageItem(glossaryItem);
   const [resetError, setResetError] = useState<string | null>(null);
 
-  const isLoaded = style.isLoaded && displayMode.isLoaded && backendUrl.isLoaded && sourceLang.isLoaded;
-  const storageError = style.error ?? displayMode.error ?? backendUrl.error ?? sourceLang.error ?? resetError;
+  const isLoaded = style.isLoaded && displayMode.isLoaded && backendUrl.isLoaded && sourceLang.isLoaded && targetLang.isLoaded;
+  const storageError = style.error ?? displayMode.error ?? backendUrl.error ?? sourceLang.error ?? targetLang.error ?? resetError;
 
   async function handleReset() {
     if (!window.confirm('Khôi phục toàn bộ cài đặt về mặc định?')) return;
@@ -64,6 +67,12 @@ function App() {
       </SettingsSection>
 
       <SettingsSection title="Bản dịch" description="Áp dụng cho các lần dịch tiếp theo.">
+        <TargetLangSelect
+          value={targetLang.value}
+          sourceLang={sourceLang.value}
+          onChange={(next) => void targetLang.setValue(next)}
+          disabled={!isLoaded}
+        />
         <StyleSelect
           value={style.value}
           onChange={(next) => void style.setValue(next)}

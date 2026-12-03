@@ -4,8 +4,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 # Mã ngôn ngữ dùng trong toàn dự án (extension + backend).
-Lang = Literal["ja", "ko", "zh"]
-SUPPORTED_LANGS: tuple[Lang, ...] = ("ja", "ko", "zh")
+Lang = Literal["ja", "ko", "zh", "en"]
+SUPPORTED_LANGS: tuple[Lang, ...] = ("ja", "ko", "zh", "en")
 
 
 @dataclass(frozen=True)

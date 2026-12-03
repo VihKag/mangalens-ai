@@ -11,10 +11,11 @@
 import { storage } from '#imports';
 
 import { DEFAULT_BACKEND_URL } from '@/lib/backendUrl';
-import type { SourceLang } from '@/messaging/protocol';
+import type { SourceLang, TargetLang } from '@/messaging/protocol';
 import {
   DEFAULT_DISPLAY_MODE,
   DEFAULT_SOURCE_LANG,
+  DEFAULT_TARGET_LANG,
   DEFAULT_TRANSLATION_STYLE,
   type DisplayMode,
   type TranslationStyle,
@@ -41,6 +42,12 @@ export const sourceLangItem = storage.defineItem<SourceLang>('sync:sourceLang', 
   version: 1,
 });
 
+/** Ngôn ngữ bản dịch (2026-12-03), mặc định tiếng Việt. */
+export const targetLangItem = storage.defineItem<TargetLang>('sync:targetLang', {
+  fallback: DEFAULT_TARGET_LANG,
+  version: 1,
+});
+
 /** Phase 8: chế độ "Trong ảnh" xoá chữ gốc (inpainting ở backend) thay vì che nền trắng. */
 export const inpaintTextItem = storage.defineItem<boolean>('sync:inpaintText', {
   fallback: true,
@@ -63,6 +70,7 @@ export async function resetAllSettings(): Promise<void> {
     displayModeItem.removeValue(),
     backendUrlItem.removeValue(),
     sourceLangItem.removeValue(),
+    targetLangItem.removeValue(),
     inpaintTextItem.removeValue(),
   ]);
 }
