@@ -63,7 +63,34 @@ function unwrap<T>(type: MessageType, result: unknown): T {
 }
 
 /** Popup / options / content → background. */
+type LocalHandler = (payload: unknown) => Promise<unknown>;
+const localHandlers = new Map<BackgroundMessageType, LocalHandler>();
+
+/**
+ * Trang của extension (trình xem PDF) tự xử lý một message `bg:*` ngay tại chỗ thay vì gửi background —
+ * vd. bg:captureRegions cắt thẳng từ ảnh trang PDF thay vì chụp màn hình. Trả về hàm gỡ.
+ */
+export function overrideBackgroundHandler<K extends BackgroundMessageType>(
+  type: K,
+  handler: (payload: RequestOf<K>) => Promise<ResponseOf<K>>,
+): () => void {
+  localHandlers.set(type, handler as LocalHandler);
+  return () => localHandlers.delete(type);
+}
+
 export async function sendToBackground<K extends BackgroundMessageType>(
+  type: K,
+  ...args: PayloadArgs<K>
+): Promise<ResponseOf<K>> {
+  const local = localHandlers.get(type);
+  if (local !== undefined) return (await local(args[0])) as ResponseOf<K>;
+  const envelope: Envelope<K> = { __mangalens: 1, type, payload: args[0] as RequestOf<K> };
+  const result: unknown = await browser.runtime.sendMessage(envelope);
+  return unwrap<ResponseOf<K>>(type, result);
+}
+
+/** Background → mọi trang của extension đang mở (trình xem PDF…). Không trang nào nghe → reject. */
+export async function sendToExtensionPages<K extends ContentMessageType>(
   type: K,
   ...args: PayloadArgs<K>
 ): Promise<ResponseOf<K>> {

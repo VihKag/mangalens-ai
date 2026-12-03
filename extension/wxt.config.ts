@@ -1,5 +1,18 @@
+import { readdirSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
+
+/** Dữ liệu phụ của pdf.js cho trình xem PDF (cmaps font CJK, font chuẩn, wasm JPX/JBIG2, ICC) — ~3.7 MB. */
+const PDFJS_ROOT = join(import.meta.dirname, 'node_modules', 'pdfjs-dist');
+const PDFJS_FOLDERS = ['cmaps', 'standard_fonts', 'wasm', 'iccs'];
+
+function listFiles(folder: string): string[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? listFiles(join(folder, entry.name)) : [join(folder, entry.name)],
+  );
+}
 
 // Tài liệu: https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
 // WXT tự sinh manifest.json từ file này + các file trong entrypoints/.
@@ -18,9 +31,23 @@ export default defineConfig({
     plugins: [tailwindcss()],
   }),
 
+  // Chép dữ liệu pdf.js từ node_modules vào /pdfjs/ của bản build (không commit vào public/).
+  hooks: {
+    'build:publicAssets': (_wxt, files) => {
+      for (const folder of PDFJS_FOLDERS) {
+        for (const file of listFiles(join(PDFJS_ROOT, folder))) {
+          files.push({
+            absoluteSrc: file,
+            relativeDest: `pdfjs/${relative(PDFJS_ROOT, file).split(sep).join('/')}`,
+          });
+        }
+      }
+    },
+  },
+
   manifest: {
     name: 'MangaLens AI',
-    description: 'Dịch manga, manhwa, manhua sang tiếng Việt ngay trên trang web.',
+    description: 'Dịch manga, manhwa, manhua (cả file PDF) sang tiếng Việt và ngôn ngữ khác ngay trên trang.',
 
     // Chrome 116+: service worker MV3 sống ổn định hơn khi đang có request mạng.
     minimum_chrome_version: '116',

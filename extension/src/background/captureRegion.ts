@@ -64,16 +64,24 @@ export async function captureRegions(
   const screenshotUrl = await captureTab(windowId);
   const bitmap = await createImageBitmap(await (await fetch(screenshotUrl)).blob());
   try {
-    const screenshot = { width: bitmap.width, height: bitmap.height };
-    let scale = 1;
-    const crops: CroppedImage[] = [];
-    for (const rect of request.rects) {
-      const plan = planCrop(rect, request.viewportWidth, screenshot);
-      scale = plan.scale;
-      crops.push(await cropToPng(bitmap, plan.device));
-    }
-    return { scale, crops };
+    return await cropRegions(bitmap, request);
   } finally {
     bitmap.close(); // giải phóng bộ nhớ bitmap ngay (ảnh chụp có thể vài MB)
   }
+}
+
+/**
+ * Cắt các vùng (CSS px so với viewport) từ một "ảnh chụp" cả viewport.
+ * Dùng chung cho ảnh chụp màn hình thật và trình xem PDF (ảnh viewport tự vẽ từ các trang).
+ */
+export async function cropRegions(bitmap: ImageBitmap, request: CaptureRegionsRequest): Promise<CaptureRegionsResult> {
+  const screenshot = { width: bitmap.width, height: bitmap.height };
+  let scale = 1;
+  const crops: CroppedImage[] = [];
+  for (const rect of request.rects) {
+    const plan = planCrop(rect, request.viewportWidth, screenshot);
+    scale = plan.scale;
+    crops.push(await cropToPng(bitmap, plan.device));
+  }
+  return { scale, crops };
 }

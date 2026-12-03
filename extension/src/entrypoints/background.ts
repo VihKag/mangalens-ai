@@ -5,6 +5,7 @@ import { captureRegions } from '@/background/captureRegion';
 import { checkBackendHealth } from '@/background/healthCheck';
 import { inpaintImage } from '@/background/inpaint';
 import { ocrImage } from '@/background/ocr';
+import { openPdfViewer } from '@/background/pdf';
 import { translate } from '@/background/translate';
 import { registerHandlers } from '@/messaging/core';
 
@@ -28,6 +29,11 @@ export default defineBackground(() => {
     'bg:ocrImage': (request) => ocrImage(request),
     'bg:translate': (request) => translate(request),
     'bg:inpaint': (request) => inpaintImage(request),
+    'bg:openPdf': async ({ url }, sender) => {
+      if (sender.tab?.id === undefined) throw new Error('Không xác định được tab PDF.');
+      await openPdfViewer(sender.tab.id, url);
+      return undefined;
+    },
   });
 
   // Phím tắt kích hoạt trực tiếp (không mở popup). Nhấn phím tắt cũng cấp activeTab.

@@ -14,6 +14,12 @@ import { PageImagesCard } from './components/PageImagesCard';
 import { useBackendHealth } from './useBackendHealth';
 import { usePageImageStats } from './usePageImageStats';
 
+/** Mở trình xem PDF trống (chọn / kéo thả file từ máy) trong tab mới. */
+async function openPdfViewerTab(): Promise<void> {
+  await browser.tabs.create({ url: browser.runtime.getURL('/pdf-viewer.html') });
+  window.close();
+}
+
 /** Mở options page (tab mới, hoặc focus tab đang mở) rồi đóng popup. */
 async function openSettings(): Promise<void> {
   await browser.runtime.openOptionsPage();
@@ -93,7 +99,17 @@ function App() {
           </p>
         )}
 
-        <p className="text-center text-xs text-slate-400">Phím tắt: Alt+Shift+L · Chọn vùng: Phase 3</p>
+        <button
+          type="button"
+          onClick={() => void openPdfViewerTab()}
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          📄 Mở file PDF
+        </button>
+
+        <p className="text-center text-xs text-slate-400">
+          Phím tắt: Alt+Shift+L · Tab đang mở PDF: kích hoạt để dịch trong trình xem của MangaLens
+        </p>
       </div>
 
       <footer className="border-t border-slate-100 pt-3 text-right">

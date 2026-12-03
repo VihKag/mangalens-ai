@@ -5,7 +5,7 @@ import { createShadowRootUi, defineContentScript } from '#imports';
 // `?inline` → Vite trả về NỘI DUNG CSS dạng string (đã qua Tailwind),
 // không tạo file .css riêng → không cần web_accessible_resources.
 import contentUiCss from '@/assets/styles/content-ui.css?inline';
-import { registerHandlers } from '@/messaging/core';
+import { registerHandlers, sendToBackground } from '@/messaging/core';
 
 import { ContentApp } from './ContentApp';
 import { CONTENT_UI_TAG } from './constants';
@@ -31,6 +31,13 @@ export default defineContentScript({
     // Thông thường background đã hỏi "content:ping" trước khi inject,
     // nhưng vẫn giữ cờ này phòng trường hợp 2 lần inject chạy song song.
     if (window.__MANGALENS_LOADED__) return;
+
+    // Trang là PDF (trình xem PDF của Chrome, URL không đuôi .pdf): không vẽ lên được →
+    // mở lại file trong trình xem PDF của MangaLens.
+    if (document.contentType === 'application/pdf') {
+      await sendToBackground('bg:openPdf', { url: location.href });
+      return;
+    }
     window.__MANGALENS_LOADED__ = true;
 
     const ui = await createShadowRootUi<ReactDOM.Root>(ctx, {

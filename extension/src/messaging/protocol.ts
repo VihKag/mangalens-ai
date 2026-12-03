@@ -26,8 +26,11 @@ export interface HealthCheckResult {
 }
 
 export interface ActivateTabResult {
-  /** 'injected': vừa inject content script; 'shown': script đã có sẵn, chỉ hiện lại UI. */
-  action: 'injected' | 'shown';
+  /**
+   * 'injected': vừa inject content script; 'shown': script đã có sẵn, chỉ hiện lại UI;
+   * 'pdf': tab đang mở PDF → chuyển sang trình xem PDF của MangaLens (2026-12-03).
+   */
+  action: 'injected' | 'shown' | 'pdf';
 }
 
 /** Số liệu ảnh của trang hiện tại, gửi cho popup (Phase 2.5). */
@@ -173,6 +176,8 @@ export interface InpaintResult {
 export interface ProtocolMap {
   'bg:healthCheck': { request: undefined; response: HealthCheckResult };
   'bg:activateTab': { request: { tabId: number }; response: ActivateTabResult };
+  /** Content script phát hiện trang là PDF (URL không đuôi .pdf) → mở trình xem PDF ở tab đó. */
+  'bg:openPdf': { request: { url: string }; response: undefined };
   /** Content gửi: background chụp tab của người gửi MỘT lần và cắt từng vùng. */
   'bg:captureRegions': { request: CaptureRegionsRequest; response: CaptureRegionsResult };
   /** Content gửi ảnh vùng: background chuyển lên backend POST /ocr (quyết định D5). */
@@ -184,6 +189,8 @@ export interface ProtocolMap {
 
   'content:ping': { request: undefined; response: { ready: true } };
   'content:show': { request: undefined; response: undefined };
+  /** Background → MỌI trang extension (runtime.sendMessage): trình xem PDF của tab `tabId` mở lại panel. */
+  'content:showViewerPanel': { request: { tabId: number }; response: undefined };
   /** Popup hỏi thẳng content script (không cần qua background — không có network call). */
   'content:getImageStats': { request: undefined; response: PageImageStats };
 }

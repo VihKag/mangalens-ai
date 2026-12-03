@@ -6,9 +6,10 @@
 ## Trạng thái hiện tại
 
 - **Phase:** 9 — Vùng nhiều bong bóng, dịch cả ảnh, OCR chữ khó (bắt đầu 2026-12-02; Phase 8 xong về code)
-- **Bước vừa xong:** 9.3 — nút "🖼 Dịch ảnh đang thấy" (Alt+Shift+A): vùng = phần nhìn thấy của mỗi ảnh đang hiện (hoặc ảnh đang chọn) → chụp → OCR → bong bóng → dịch → vẽ, không khoanh tay; OCR thu cạnh dài ảnh về 960 px cho bước phát hiện chữ; timeout OCR 60 s (đã commit)
+- **Bước vừa xong (2026-12-03, ngoài kế hoạch Phase 9 — user yêu cầu):** E1 chọn ngôn ngữ nguồn (+ tiếng Anh) và ngôn ngữ đích (vi/en/ja/ko/zh); E2 bản dịch lấp đầy lòng bong bóng thoại; E3 trình xem PDF của MangaLens (pdf.js) — xem mục "Mở rộng 2026-12-03" (đã commit)
+- **Trước đó:** 9.3 — nút "🖼 Dịch ảnh đang thấy" (Alt+Shift+A): vùng = phần nhìn thấy của mỗi ảnh đang hiện (hoặc ảnh đang chọn) → chụp → OCR → bong bóng → dịch → vẽ, không khoanh tay; OCR thu cạnh dài ảnh về 960 px cho bước phát hiện chữ; timeout OCR 60 s (đã commit)
 - **Dịch thật đã chạy (2026-12-02):** user thay GROQ_API_KEY mới → `POST /translate` 200 qua `groq/openai/gpt-oss-120b`; chuỗi OCR → dịch trên 5 ảnh mẫu JA/KO/ZH đúng nghĩa (`scripts/pipeline_try.py`), 0.9–1.4 s/request (request đầu tiên 14.7 s); test tích hợp OCR của extension với backend thật đạt
-- **Bước tiếp theo:** user thử trên Chrome thật `test-pages/whole-image.html` (9.3) + ảnh truyện thật (Phase 7–9 chưa ai thử trên Chrome). Sau đó 9.4 (OCR chữ khó — thử `PP-OCRv5_mobile_det` làm phương án dự phòng khi model chính đọc 0 dòng, xem D42)
+- **Bước tiếp theo:** user thử trên Chrome thật E1–E3 (chọn "Dịch sang", chế độ Trong ảnh, mở một file PDF) + `test-pages/whole-image.html` (9.3) + ảnh truyện thật (Phase 7–9 chưa ai thử trên Chrome). Sau đó 9.4 (OCR chữ khó — thử `PP-OCRv5_mobile_det` làm phương án dự phòng khi model chính đọc 0 dòng, xem D42)
 - **Chế độ làm việc từ 2026-12-02:** user yêu cầu "làm các bước tiếp theo, bỏ qua phần kiểm thử" → không viết checklist thủ công / không kiểm chứng dài trên trình duyệt; vẫn chạy typecheck + unit test + build trước mỗi commit
 - **Git:** branch `main`, mỗi bước một commit (Conventional Commits). Phase 1: 6356766 · Phase 2: 2a9f0e9, 2c58a01, d6eb0e1, 5c285b0, fca81d7, 38634d6 · Phase 3: cb11b42, e7dd3b0, fe1f379, b4baf51, 8c8ac83, 16a7919
 - **Quy trình duyệt:** user cho phép Claude tự commit một bước khi typecheck + unit test + build + kiểm tra trên trình duyệt preview đều đạt; phần không kiểm được trong preview (chụp màn hình thật, zoom thật) được liệt kê để user thử sau
@@ -64,6 +65,9 @@ Quyết định phát sinh trong Phase 1–3:
 | D40 | Vùng nhiều bong bóng KHÔNG đổi cấu trúc store: chữ gốc và bản dịch của vùng = các đoạn cách nhau dòng trống (khớp `text` của /ocr, D39); dịch thì mỗi đoạn một mục `vùng#i` rồi nối lại; vẽ thì đoạn thứ i vào khung khối thứ i khi số đoạn = số khối, ngược lại vẽ cả vùng | Sửa tay (chữ OCR / bản dịch) vẫn là một ô văn bản, chỉ cần giữ dòng trống; AI không thể gộp/tách nhầm bong bóng vì mỗi bong bóng một id; cache theo từng bong bóng nên dịch lại vùng chỉ gọi AI cho bong bóng mới |
 | D41 | "Dịch ảnh đang thấy" tạo vùng THƯỜNG (không có loại vùng riêng) = phần nhìn thấy của ảnh rồi đi đúng đường chụp → OCR → dịch → vẽ như vùng khoanh tay; ảnh cao hơn màn hình → dịch từng đoạn đang thấy (bấm lại sau khi cuộn) | captureVisibleTab chỉ chụp phần trên màn hình (D4); dùng lại toàn bộ 9.1–9.2, xoá chữ, panel sửa tay; vùng tự tạo sửa/xoá được như vùng thường |
 | D42 | GIỮ model phát hiện chữ mặc định (ja/zh PP-OCRv6_medium_det, ko PP-OCRv5_server_det), KHÔNG đổi sang `PP-OCRv5_mobile_det` | Đo 2026-12-02 bằng `scripts/det_bench.py` (user đồng ý tải 4.8 MB): mobile nhanh ~2.5× (1120×1040: 8.5 → 3.2 s; 2240×2080: 17.1 → 7.2 s) nhưng bong bóng mẫu 5/5 → 3/5, trang nhiều bong bóng 3/3 → 1/3: tiếng Hàn hỏng hẳn (chỉ ra "."), tiếng Nhật sót cột ngắn "よ…" và "！"; tiếng Trung đúng. Riêng mẫu screentone: mobile tìm 2 dòng, mặc định 0 → ứng viên dự phòng ở 9.4 |
+| D43 | Ngôn ngữ ĐÍCH (`targetLang` của /translate, mặc định `vi`): đích `vi` giữ nguyên prompt tiếng Việt đã thử thật; đích khác dùng prompt tiếng Anh (hướng dẫn phong cách riêng, không có luật xưng hô kiểu Việt; đích zh = giản thể); nguồn = đích → 422. Extension: setting `sync:targetLang`, khoá cache đích `vi` giữ dạng cũ (cache có sẵn dùng tiếp), đích khác `"ja>en"`; bản dịch lưu kèm `targetLang`, đổi đích → bản cũ ẩn. Nguồn thêm `en` (PaddleOCR `lang="en"` dùng chung PP-OCRv6 đã tải, không tải thêm) | User: "cho chọn ngôn ngữ dịch từ ngôn ngữ nào ra ngôn ngữ nào", chọn "mọi ngôn ngữ đã hỗ trợ" + thêm nguồn tiếng Anh |
+| D44 | Bong bóng: `/inpaint` trả thêm `bubbles` (mỗi khung dòng → hình chữ nhật lớn nhất trong lòng bong bóng chứa nó, hoặc null) — loang màu (`cv2.floodFill`, ±24/kênh) từ tâm khung dòng trên ẢNH ĐÃ XOÁ CHỮ; bỏ nếu không phủ ≥ 90 % khung dòng (nền nhiễu) hoặc > 50 % ảnh và chạm ≥ 2 cạnh (nền mở / khoanh sát); chừa lề 6 %. Extension vẽ đoạn dịch vào khung bong bóng khi mọi dòng của đoạn cùng một bong bóng (`bubbleArea`), không thì như cũ. Mặc định `displayMode` đổi sang `inImage` | User: "dịch và hiển thị đè lên bóng chat luôn để tăng trải nghiệm người đọc"; chữ gốc dọc/hẹp làm bản dịch co rất nhỏ; widenBox cũ có thể tràn khỏi bong bóng |
+| D45 | PDF: trang của extension `/pdf-viewer.html` (pdfjs-dist 6.5.438, worker + cmaps/standard_fonts/wasm/iccs chép từ node_modules khi build qua hook `build:publicAssets`, không tải từ mạng). Mỗi trang = `<img>` (JPEG 0.92, rộng ≥ 2× bề rộng hiển thị, tối đa 3000 px, vẽ lười khi sắp cuộn tới, vẽ lại khi phóng to); panel = đúng `ContentApp` trong Shadow DOM; `bg:captureRegions` được thay tại chỗ (`overrideBackgroundHandler`) bằng cắt từ ảnh trang. Mở: kích hoạt trên tab URL đuôi `.pdf` → background tải file ngay (nhờ activeTab), cất Cache Storage (giữ 3 file) → `?id=`; tải lỗi → `?file=<url>`; content script gặp `document.contentType === 'application/pdf'` → `bg:openPdf`; popup có nút "📄 Mở file PDF" (chọn / kéo thả) | Extension không vẽ được lên trình xem PDF của Chrome; không xin thêm quyền nào; ảnh trang nét hơn ảnh chụp màn hình → OCR tốt hơn |
 | D37 | `POST /inpaint?boxes=x1,y1,x2,y2;…` body = ảnh (như D26), trả JSON `{engine, image (PNG data URL), width, height, background [R,G,B], maskRatio, elapsedMs}`; extension tự gửi (hàng đợi tuần tự) cho vùng đang hiện ở chế độ inImage, kết quả/lỗi gắn `capturedAt` (như D29); ảnh chụp một phần (partial) không xoá chữ | Dùng lại khung dòng OCR có sẵn, không OCR lại; data URL dùng thẳng làm `<img src>`; lỗi chỉ chặn ảnh đang lỗi, chụp lại thì tự thử lại |
 | D21 | Phím tắt trong trang (chỉ khi panel mở) so `event.code` (phím vật lý), dạng Alt+Shift+chữ; mũi tên/Delete chỉ bắt khi đang chỉnh một vùng; bỏ qua khi đang gõ trong ô nhập | Bộ gõ tiếng Việt và Alt/Shift làm `event.key` thay đổi; không cướp phím của trang truyện |
 
@@ -79,6 +83,7 @@ Quyết định phát sinh trong Phase 1–3:
 | @wxt-dev/module-react | 1.2.2 | |
 | vitest | 4.1.12 | devDependency, thêm ở 3.3 (bản WXT dùng; Vitest 5 có nhưng chưa dùng) |
 | zustand | 5.1.0 | thêm ở 2.4 |
+| pdfjs-dist | 6.5.438 | trình xem PDF (2026-12-03); worker 1.3 MB + dữ liệu phụ ~3.7 MB trong bản build |
 | tailwindcss / @tailwindcss/vite | 4.3.5 | Tailwind v4: cấu hình bằng CSS (`@theme`), không còn tailwind.config.js |
 | typescript | 5.9.3 | **Không lên 7.x** — TS 7 là bản native (Go), template WXT vẫn dùng 5.9 |
 | Python (máy) | 3.14 mặc định + **3.12.10** (`py -3.12`) | Backend dùng venv 3.12 (`backend/.venv`) |
@@ -104,7 +109,7 @@ Quyết định phát sinh trong Phase 1–3:
 | 1.8 | Typed messaging; background: `bg:healthCheck`, `bg:activateTab`; phím tắt Alt+Shift+L; badge lỗi |
 | 1.9 | `npm run check`, README, `docs/TEST-CHECKLIST.md`, tổng kết này |
 
-**Settings hiện có** (`chrome.storage.sync`): `translationStyle` (natural|casual|formal|literal|manga), `displayMode` (popup|inImage — cả hai chạy từ Phase 7; panel có ô chọn nhanh), `backendUrl` (mặc định `http://127.0.0.1:8000`), `sourceLang` (ja|ko|zh, mặc định ja — từ 4.4), `inpaintText` (boolean, mặc định true — Phase 8, ô "Xoá chữ gốc" trên panel khi ở chế độ Trong ảnh).
+**Settings hiện có** (`chrome.storage.sync`): `translationStyle` (natural|casual|formal|literal|manga), `displayMode` (popup|inImage — cả hai chạy từ Phase 7; panel có ô chọn nhanh), `backendUrl` (mặc định `http://127.0.0.1:8000`), `sourceLang` (ja|ko|zh|en, mặc định ja — từ 4.4; en từ 2026-12-03), `targetLang` (vi|en|ja|ko|zh, mặc định vi — 2026-12-03), `inpaintText` (boolean, mặc định true — Phase 8, ô "Xoá chữ gốc" trên panel khi ở chế độ Trong ảnh).
 
 **Message hiện có** (`src/messaging/protocol.ts`):
 
@@ -131,7 +136,7 @@ mangalens-ai/
 │  ├─ PROGRESS.md                  # file này
 │  └─ TEST-CHECKLIST.md            # checklist test thủ công theo phase
 ├─ backend/                       # FastAPI (xem backend/README.md)
-│  ├─ app/                         # __main__.py, main.py, config.py, env.py, security.py, api/ (health, ocr, translate, inpaint, image_body), ocr/ (types, base, decode, paddle_engine, layout), translate/, inpaint/ (opencv_inpaint)
+│  ├─ app/                         # __main__.py, main.py, config.py, env.py, security.py, api/ (health, ocr, translate, inpaint, image_body), ocr/ (types, base, decode, paddle_engine, layout), translate/, inpaint/ (opencv_inpaint, bubbles)
 │  ├─ scripts/                     # generate_ocr_samples.py, ocr_try.py, generate_inpaint_samples.py, inpaint_try.py, pipeline_try.py, generate_page_samples.py, det_bench.py (so model phát hiện chữ) (OCR → dịch thật qua HTTP)
 │  ├─ tests/                       # test_api.py, test_ocr_api.py, test_ocr_engine.py, test_translate.py, test_inpaint.py
 │  └─ requirements*.txt, pyproject.toml
@@ -167,6 +172,7 @@ mangalens-ai/
    │  │  │  ├─ ocrActions.ts       # runOcr / ocrAllRegions (chụp nếu thiếu → bg:ocrImage)
    │  │  │  ├─ useRegionShortcuts.ts # phím tắt trong trang
    │  │  │  └─ components/         # ScanSummary, SelectionControls, ImageHighlights, RegionControls, RegionOverlay, RegionCoordinates, RegionList, RegionItem, CaptureLightbox
+   │  │  ├─ pdf-viewer/            # trình xem PDF (pdf.js) + panel ContentApp, cắt vùng từ ảnh trang (D45)
    │  │  ├─ popup/
    │  │  │  ├─ index.html, main.tsx, App.tsx, useBackendHealth.ts, usePageImageStats.ts
    │  │  │  └─ components/        # BackendStatusBadge, PageImagesCard
@@ -281,6 +287,18 @@ stores/regions.captures[regionId] = {dataUrl, width, height, scale, partial}
 
 **Kiểm thử:** 34 unit test (geometry, coordinates, crop, dataUrl, shortcuts); preview dùng ảnh chụp giả mã hoá toạ độ để chứng minh cắt đúng từng pixel.
 
+## Mở rộng 2026-12-03 — ngôn ngữ, bong bóng, PDF
+
+User yêu cầu (sau khi xem bản dịch trên Chrome): chọn ngôn ngữ nguồn → đích; hiển thị khó theo dõi → "dịch và hiển thị đè lên bóng chat"; dịch được file PDF mở trên Chrome.
+
+| Bước | Nội dung |
+|---|---|
+| E1 ✅ | D43. Backend: `Lang` thêm `en`, `TargetLang`/`TARGET_LANGS` (`translate/types.py`), `TranslateJob.target`, prompt đích khác bằng tiếng Anh (`prompts._system_prompt_other`), API `targetLang` + 422 khi trùng nguồn; 3 test. Extension: `TargetLang`, `targetLangItem`, ô "Dịch sang" trên panel + `TargetLangSelect` ở options (không cho chọn trùng ngôn ngữ truyện), cache/bản dịch theo đích, `freshTranslation(…, targetLang)`; 1 test. OCR tiếng Anh thật: 2 bong bóng tự vẽ 4/4 dòng đúng, 2.7 s. Commit 17b32f2 |
+| E2 ✅ | D44. `backend/app/inpaint/bubbles.py` (`find_bubbles`, `inner_rect`), `/inpaint` trả `bubbles`; `tests/test_bubbles.py` 4 test. Thử 3 trang mẫu (OCR → xoá chữ → bong bóng): 10/10 khối tìm được bong bóng, khung nằm trọn trong elip. Extension: `InpaintResult.bubbles` (`readBubbles` lọc dữ liệu), `BlockText.lines`, `bubbleArea` (2 test), overlay dùng khung bong bóng, cỡ chữ 9–30 px. Commit 17145cd |
+| E3 ✅ | D45. `features/pdf/pdfUrl.ts` (5 test), `lib/pdfStore.ts`, `background/pdf.ts`, `activateTab` (tab PDF → trình xem; tab trình xem → `content:showViewerPanel`), `entrypoints/pdf-viewer/` (`main.tsx`, `ViewerApp.tsx`, `pdfDocument.ts`, `viewportCapture.ts`), `cropRegions` tách khỏi `captureRegions`, `overrideBackgroundHandler` + `sendToExtensionPages` trong `messaging/core.ts`, nút popup. Extension **99 test** + 1 skip, backend 60 test. Thử bản build ngoài extension (API Chrome giả, PDF 3 trang tạo từ page-samples): mở + vẽ 3 trang, panel hiện và nhận 2 ảnh, "Dịch ảnh đang thấy" cắt vùng 1800×1416 px đúng nội dung trang, phóng to → vẽ lại 2000 px |
+
+**Chưa kiểm chứng:** chưa chạy trong Chrome thật (cài extension): chuyển tab PDF → trình xem (fetch của background nhờ activeTab, file:// cần bật "Allow access to file URLs"), content script trên trình xem PDF của Chrome, Alt+Shift+L trên tab trình xem; chưa dịch thật với đích khác `vi`; khung bong bóng mới chỉ thử trên ảnh tự vẽ; PDF lớn (hàng trăm trang) chưa đo bộ nhớ.
+
 ## Phase 9 — Vùng nhiều bong bóng, dịch cả ảnh, OCR chữ khó
 
 Kế hoạch (Claude đề xuất 2026-12-02 khi user bảo "Bắt đầu Phase 9"):
@@ -347,6 +365,6 @@ Kế hoạch (Claude đề xuất 2026-12-02 khi user bảo "Bắt đầu Phase 
 
 Dán đoạn sau (kèm toàn bộ file này) cho Claude:
 
-> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D42, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
+> Tôi đang làm dự án MangaLens AI (Chrome extension dịch manga/manhwa/manhua sang tiếng Việt) theo chế độ mentor từng bước, trả lời tiếng Việt, giữ thuật ngữ tiếng Anh. Dự án ở `D:\StudioCode\mangalens-ai`. Hãy đọc `docs/PROGRESS.md` (nguồn sự thật: trạng thái, quyết định D1–D45, từng bước đã làm) và đọc code để xác nhận trạng thái, rồi làm bước tiếp theo ghi trong file.
 >
-> Cách làm việc hiện tại: bạn được tự duyệt và commit từng bước (Conventional Commits) khi `npm run check` (extension) và `pytest` (backend, nếu có sửa) đều đạt; bỏ qua checklist kiểm thử thủ công nhưng vẫn liệt kê phần chưa kiểm được. Chỉ dùng LLM miễn phí (Groq → Gemini), không bao giờ tự dùng DeepSeek. API key chỉ nằm trong `backend/.env` (git bỏ qua) — trước khi commit phải kiểm tra không có key trong diff, không dùng `git commit -a`. Backend chạy cổng 8010 (`cd backend; .venv\Scripts\python -m app --port 8010`) vì cổng 8000 bị process khác chiếm.
+> Cách làm việc hiện tại: bạn được tự duyệt và commit từng bước (Conventional Commits) khi `npm run check` (extension) và `pytest` (backend, nếu có sửa) đều đạt; bỏ qua checklist kiểm thử thủ công nhưng vẫn liệt kê phần chưa kiểm được. Chỉ dùng LLM miễn phí (Groq → Gemini), không bao giờ tự dùng DeepSeek. API key chỉ nằm trong `backend/.env` (git bỏ qua) — trước khi commit phải kiểm tra không có key trong diff, không dùng `git commit -a`. Backend chạy cổng 8000 mặc định (`cd backend; .venv\Scripts\python -m app --port 8000`); từ 2026-12-03 cổng 8000 đã trống (trước đó bị process khác chiếm nên dùng 8010).

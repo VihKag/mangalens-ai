@@ -1,10 +1,10 @@
 # MangaLens AI
 
-Extension Chrome dịch chữ trong ảnh manga / manhwa / manhua sang tiếng Việt:
-khoanh vùng trên ảnh → OCR → AI dịch → hiển thị kết quả ngay trên trang.
+Extension Chrome dịch chữ trong ảnh manga / manhwa / manhua (Nhật, Hàn, Trung, Anh) sang tiếng Việt
+hoặc ngôn ngữ khác: khoanh vùng hoặc "Dịch ảnh đang thấy" → OCR → AI dịch → xoá chữ gốc và vẽ bản dịch
+lấp đầy bong bóng thoại ngay trên trang. File PDF mở trong trình xem riêng của MangaLens (pdf.js).
 
-> Trạng thái: **Phase 3 hoàn tất** — phát hiện ảnh truyện, khoanh vùng chữ bằng chuột/phím, chụp + cắt
-> từng vùng thành PNG (captureVisibleTab). Chưa có OCR / dịch (Phase 4–5).
+> Trạng thái: Phase 9 (đang làm) + mở rộng 2026-12-03 (ngôn ngữ đích, bong bóng, PDF).
 > Chi tiết: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Kiến trúc
