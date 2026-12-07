@@ -63,6 +63,15 @@ export const glossaryItem = storage.defineItem<string>('local:glossary', {
   version: 1,
 });
 
+/**
+ * Panel trên trang đang thu nhỏ thành viên thuốc ở góc (2026-12-07). `local:` vì là trạng thái
+ * giao diện của máy này, không phải cài đặt; nhớ giữa các trang để mở trang mới vẫn gọn như lúc rời.
+ */
+export const panelMinimizedItem = storage.defineItem<boolean>('local:panelMinimized', {
+  fallback: false,
+  version: 1,
+});
+
 /** Xoá toàn bộ settings → mọi item quay về `fallback`. */
 export async function resetAllSettings(): Promise<void> {
   await Promise.all([

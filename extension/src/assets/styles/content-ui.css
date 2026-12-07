@@ -28,3 +28,56 @@
   --radius-lg: 8px;
   --radius-xl: 12px;
 }
+
+/*
+ * Hiệu ứng chờ (2026-12-07): vạch quét chạy dọc vùng đang xử lý, thanh tiến trình không xác định
+ * (bước dịch là một request, không đo được %). Người bật "giảm chuyển động" → đứng yên.
+ */
+@keyframes ml-scan {
+  from {
+    top: -32px;
+  }
+  to {
+    top: 100%;
+  }
+}
+
+@keyframes ml-indeterminate {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+.ml-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 32px;
+  background: linear-gradient(to bottom, transparent, rgb(245 158 11 / 0.35), transparent);
+  animation: ml-scan 1.6s ease-in-out infinite;
+}
+
+.ml-indeterminate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: ml-indeterminate 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-scan,
+  .ml-indeterminate {
+    animation: none;
+  }
+  .ml-indeterminate {
+    left: 0;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

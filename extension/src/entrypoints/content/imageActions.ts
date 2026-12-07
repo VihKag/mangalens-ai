@@ -11,6 +11,7 @@ import { getImageElement } from '@/features/image-detection/imageRegistry';
 import { getVisibleBox } from '@/features/image-selection/visibleRect';
 import { isSameRect, visiblePartAsRegion, type RelativeRect } from '@/features/region-selection/wholeImage';
 import { useImageSelection } from '@/stores/imageSelection';
+import { failJob, useJob } from '@/stores/job';
 import { nextRegionId, useRegions } from '@/stores/regions';
 import { useTranslation } from '@/stores/translation';
 
@@ -37,16 +38,15 @@ function visibleCandidates(imageIds: Iterable<string>): Candidate[] {
 }
 
 export async function translateVisibleImages(): Promise<void> {
-  if (useTranslation.getState().status.kind === 'working') return;
+  if (useTranslation.getState().status.kind === 'working' || useJob.getState().active !== null) return;
 
   const { selectedIds, detectedIds } = useImageSelection.getState();
   const selected = visibleCandidates(selectedIds.filter((id) => detectedIds.has(id)));
   const candidates = selected.length > 0 ? selected : visibleCandidates(detectedIds);
   if (candidates.length === 0) {
-    useTranslation.getState().setStatus({
-      kind: 'error',
-      message: 'Không thấy ảnh truyện nào đang hiện trên màn hình (cần thấy ít nhất 100×100 px).',
-    });
+    const message = 'Không thấy ảnh truyện nào đang hiện trên màn hình (cần thấy ít nhất 100×100 px).';
+    useTranslation.getState().setStatus({ kind: 'error', message });
+    failJob('translate', message);
     return;
   }
 

@@ -4,6 +4,9 @@ import {
   type ResizeHandle,
 } from "@/features/region-selection/geometry";
 import { getVisibleBox } from "@/features/image-selection/visibleRect";
+import { REGION_STAGE_LABEL, regionStage } from "@/features/progress/progress";
+import { useJob } from "@/stores/job";
+import { freshOcr, useOcr } from "@/stores/ocr";
 import { useRegions, type Region } from "@/stores/regions";
 import { useTranslation } from "@/stores/translation";
 
@@ -37,13 +40,15 @@ interface RegionBoxProps {
   isEditable: boolean;
   /** Vùng đang được chỉnh → hiện 8 điểm nắm. */
   isActive: boolean;
+  /** Vùng đang được xử lý trong lượt hiện tại (2026-12-07): vạch quét + nhãn "Đang dịch…" ngay trên ảnh. */
+  busyLabel?: string | undefined;
 }
 
 /**
  * Vẽ một vùng: đổi toạ độ tương đối (0–1) → toạ độ màn hình theo khung HIỆN TẠI
  * của ảnh, rồi cắt (clip-path) theo phần ảnh đang nhìn thấy.
  */
-function RegionBox({ region, order, isEditable, isActive }: RegionBoxProps) {
+function RegionBox({ region, order, isEditable, isActive, busyLabel }: RegionBoxProps) {
   const { dragProps } = useRegionDrag(region);
 
   const image = getImageElement(region.imageId);
@@ -99,6 +104,16 @@ function RegionBox({ region, order, isEditable, isActive }: RegionBoxProps) {
         </span>
       )}
 
+      {busyLabel !== undefined && (
+        <span className="pointer-events-none absolute inset-0 overflow-hidden">
+          <span className="ml-scan" />
+          <span className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-slate-900/80 px-2.5 py-1 text-xs whitespace-nowrap text-white shadow">
+            <span className="inline-block size-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            {busyLabel}
+          </span>
+        </span>
+      )}
+
       {(isDraft || isActive) && (
         <span className="pointer-events-none absolute right-1 bottom-1 rounded bg-slate-900/80 px-1.5 py-0.5 text-xs text-white">
           {Math.round(width)}×{Math.round(height)}
@@ -134,6 +149,22 @@ export function RegionOverlay() {
     !isDrawing && overlayVisible ? shown.map((item) => item.region.id) : [],
   );
 
+  // Lượt đang chạy: vùng nào đang ở bước nào → nhãn chờ ngay trên ảnh, người đọc không phải nhìn panel.
+  const job = useJob((state) => state.active);
+  const captures = useRegions((state) => state.captures);
+  const ocrResults = useOcr((state) => state.results);
+  const shownIds = new Set(shown.map((item) => item.region.id));
+  const busyLabelOf = (region: Region): string | undefined => {
+    if (job === null || !job.regionIds.includes(region.id)) return undefined;
+    const capture = captures[region.id];
+    const stage = regionStage(job.kind, {
+      hasCapture: capture !== undefined,
+      hasOcr: freshOcr(ocrResults[region.id], capture) !== undefined,
+      hasTranslation: shownIds.has(region.id),
+    });
+    return stage === null ? undefined : REGION_STAGE_LABEL[stage];
+  };
+
   return (
     <>
       {regions.map((region, index) =>
@@ -144,6 +175,7 @@ export function RegionOverlay() {
             order={index + 1}
             isEditable={isDrawing}
             isActive={isDrawing && region.id === activeRegionId}
+            busyLabel={busyLabelOf(region)}
           />
         ),
       )}

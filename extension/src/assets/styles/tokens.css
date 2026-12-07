@@ -5,9 +5,11 @@
 @theme {
   --color-brand-50: oklch(0.97 0.02 300);
   --color-brand-100: oklch(0.94 0.04 300);
+  --color-brand-200: oklch(0.88 0.08 300);
   --color-brand-500: oklch(0.6 0.2 300);
   --color-brand-600: oklch(0.52 0.21 300);
   --color-brand-700: oklch(0.45 0.19 300);
+  --color-brand-800: oklch(0.38 0.16 300);
 
   --font-sans: 'Segoe UI', system-ui, -apple-system, 'Noto Sans', sans-serif;
 }

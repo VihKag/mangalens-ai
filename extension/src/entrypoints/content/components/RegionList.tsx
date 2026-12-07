@@ -147,23 +147,6 @@ export function RegionList() {
       </div>
       {displayMode.value === 'inImage' && <InpaintControls />}
 
-      {captureStatus.kind === 'done' && captureStatus.failed > 0 && (
-        <p className="text-[11px] text-red-600">{captureStatus.failed} vùng chụp lỗi</p>
-      )}
-      {ocrStatus.kind === 'done' && (
-        <p className={`text-[11px] ${ocrStatus.failed > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
-          Đã đọc chữ {ocrStatus.ok} vùng{ocrStatus.failed > 0 && ` · ${ocrStatus.failed} vùng lỗi`}
-        </p>
-      )}
-
-      {translateStatus.kind === 'done' && (
-        <p className={`text-[11px] ${translateStatus.failed > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
-          Đã dịch {translateStatus.ok} vùng ({translateStatus.provider})
-          {translateStatus.failed > 0 && ` · ${translateStatus.failed} vùng chưa có chữ`}
-        </p>
-      )}
-      {translateStatus.kind === 'error' && <p className="text-[11px] text-red-600">{translateStatus.message}</p>}
-
       <ul className="max-h-80 space-y-1 overflow-y-auto">
         {regions.map((region, index) => (
           <RegionItem key={region.id} region={region} order={index + 1} isBusy={isBusy} onFocus={focusRegion} />

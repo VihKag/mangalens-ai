@@ -34,6 +34,12 @@ describe('matchShortcut', () => {
     });
   });
 
+  it('Alt+Shift+N thu nhỏ / mở rộng panel', () => {
+    expect(matchShortcut(key({ code: 'KeyN', key: 'N', altKey: true, shiftKey: true }), idle)).toEqual({
+      type: 'toggle-panel',
+    });
+  });
+
   it('Alt+Shift+H ẩn/hiện bản dịch trên trang', () => {
     expect(matchShortcut(key({ code: 'KeyH', key: 'H', altKey: true, shiftKey: true }), idle)).toEqual({
       type: 'toggle-translations',

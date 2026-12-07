@@ -3,13 +3,15 @@ import { useEffect } from 'react';
 import { startPickMode } from '@/features/image-selection/pickMode';
 import { startRegionMode } from '@/features/region-selection/regionMode';
 import { useStorageItem } from '@/hooks/useStorageItem';
-import { translationStyleItem } from '@/storage/settings';
+import { panelMinimizedItem, translationStyleItem } from '@/storage/settings';
 import { useImageSelection } from '@/stores/imageSelection';
 import { useRegions } from '@/stores/regions';
 import { TRANSLATION_STYLE_INFO, isTranslationStyle } from '@/types/settings';
 
 import { CaptureLightbox } from './components/CaptureLightbox';
 import { ImageHighlights } from './components/ImageHighlights';
+import { JobProgress } from './components/JobProgress';
+import { MiniPanel } from './components/MiniPanel';
 import { RegionControls } from './components/RegionControls';
 import { RegionOverlay } from './components/RegionOverlay';
 import { ScanSummary } from './components/ScanSummary';
@@ -29,7 +31,11 @@ interface ContentAppProps {
  * Phase 2.4: quét ảnh tự động + chế độ chọn ảnh (hover tô viền, click chọn).
  * Phase 3.1: chế độ khoanh vùng (kéo chuột trên ảnh).
  * Phase 7: bản dịch vẽ lên trang (TranslationOverlay).
+ * 2026-12-07: tiến trình lượt đang chạy ở đầu panel (JobProgress); thu nhỏ panel thành viên thuốc
+ * ở góc (MiniPanel, nút – hoặc Alt+Shift+N) — bản dịch và khung vùng trên trang vẫn hiện bình thường.
  */
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+
 export function ContentApp({ onClose }: ContentAppProps) {
   // Content script cũng đọc được chrome.storage → dùng lại đúng hook của popup.
   const style = useStorageItem(translationStyleItem, isTranslationStyle);
@@ -37,6 +43,7 @@ export function ContentApp({ onClose }: ContentAppProps) {
   useRegionShortcuts();
   const isPicking = useImageSelection((state) => state.isPicking);
   const isDrawing = useRegions((state) => state.isDrawing);
+  const minimized = useStorageItem(panelMinimizedItem, isBoolean);
 
   // Bật listener chuột/bàn phím CHỈ khi đang ở chế độ chọn; tắt chế độ → gỡ listener.
   useEffect(() => {
@@ -69,40 +76,60 @@ export function ContentApp({ onClose }: ContentAppProps) {
       <RegionOverlay />
       <TranslationOverlay />
 
-      <div
-        role="dialog"
-        aria-label="MangaLens AI"
-        className="fixed right-4 bottom-4 z-[2147483647] max-h-[calc(100vh-32px)] w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 font-sans text-sm text-slate-800 shadow-lg"
-      >
-        <div className="flex items-center gap-2">
-          <div
-            aria-hidden="true"
-            className="flex size-7 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white"
-          >
-            ML
+      {!minimized.isLoaded ? null : minimized.value ? (
+        <MiniPanel onExpand={() => void minimized.setValue(false)} />
+      ) : (
+        <div
+          role="dialog"
+          aria-label="MangaLens AI"
+          className="fixed right-4 bottom-4 z-[2147483647] flex max-h-[calc(100vh-32px)] w-80 flex-col rounded-xl border border-slate-200 bg-white font-sans text-sm text-slate-800 shadow-lg"
+        >
+          {/* Phần đầu không cuộn: tiến trình luôn nhìn thấy dù danh sách vùng dài. */}
+          <div className="shrink-0 px-4 pt-4">
+            <div className="flex items-center gap-2">
+              <div
+                aria-hidden="true"
+                className="flex size-7 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white"
+              >
+                ML
+              </div>
+              <p className="flex-1 font-semibold">MangaLens AI</p>
+              <button
+                type="button"
+                onClick={() => void minimized.setValue(true)}
+                aria-label="Thu nhỏ MangaLens"
+                title="Thu nhỏ (Alt+Shift+N)"
+                className="flex size-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              >
+                –
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Đóng MangaLens"
+                title="Đóng"
+                className="flex size-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              >
+                ✕
+              </button>
+            </div>
+            <JobProgress />
           </div>
-          <p className="flex-1 font-semibold">MangaLens AI</p>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng MangaLens"
-            className="flex size-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-          >
-            ✕
-          </button>
+
+          <div className="min-h-0 overflow-y-auto px-4 pb-4">
+            <ScanSummary onRescan={scan.rescanNow} />
+
+            <SelectionControls />
+
+            <RegionControls />
+
+            <dl className="mt-3 flex justify-between text-xs">
+              <dt className="text-slate-500">Phong cách dịch</dt>
+              <dd className="font-medium">{TRANSLATION_STYLE_INFO[style.value].label}</dd>
+            </dl>
+          </div>
         </div>
-
-        <ScanSummary onRescan={scan.rescanNow} />
-
-        <SelectionControls />
-
-        <RegionControls />
-
-        <dl className="mt-3 flex justify-between text-xs">
-          <dt className="text-slate-500">Phong cách dịch</dt>
-          <dd className="font-medium">{TRANSLATION_STYLE_INFO[style.value].label}</dd>
-        </dl>
-      </div>
+      )}
       <CaptureLightbox />
     </div>
   );

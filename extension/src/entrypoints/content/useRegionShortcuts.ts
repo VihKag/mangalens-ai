@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { getImageElement } from '@/features/image-detection/imageRegistry';
 import { moveRegion } from '@/features/region-selection/geometry';
 import { matchShortcut, type ShortcutAction } from '@/features/region-selection/shortcuts';
+import { panelMinimizedItem } from '@/storage/settings';
 import { enterRegionMode } from '@/stores/interactionMode';
 import { useRegions } from '@/stores/regions';
 import { useTranslation } from '@/stores/translation';
@@ -44,6 +45,9 @@ function runAction(action: ShortcutAction): void {
       translation.setOverlayVisible(!translation.overlayVisible);
       return;
     }
+    case 'toggle-panel':
+      void panelMinimizedItem.getValue().then((minimized) => panelMinimizedItem.setValue(!minimized));
+      return;
     case 'delete-active':
       if (store.activeRegionId !== null) store.removeRegion(store.activeRegionId);
       return;
@@ -63,7 +67,7 @@ function runAction(action: ShortcutAction): void {
  * Phím tắt trong trang khi panel đang mở (Phase 3.6):
  *   Alt+Shift+R  bật/tắt khoanh vùng      Alt+Shift+C  chụp tất cả     Alt+Shift+O  đọc chữ tất cả
  *   Alt+Shift+T  dịch tất cả (Phase 6)       Alt+Shift+H  ẩn/hiện bản dịch trên trang (Phase 7)
- *   Alt+Shift+A  dịch ảnh đang thấy (Phase 9.3)
+ *   Alt+Shift+A  dịch ảnh đang thấy (Phase 9.3)     Alt+Shift+N  thu nhỏ / mở rộng panel (2026-12-07)
  *   Delete       xoá vùng đang chỉnh       ← ↑ → ↓      dịch vùng 1 px (Shift: 10 px)
  */
 export function useRegionShortcuts(): void {

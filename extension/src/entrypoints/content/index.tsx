@@ -6,6 +6,7 @@ import { createShadowRootUi, defineContentScript } from '#imports';
 // không tạo file .css riêng → không cần web_accessible_resources.
 import contentUiCss from '@/assets/styles/content-ui.css?inline';
 import { registerHandlers, sendToBackground } from '@/messaging/core';
+import { panelMinimizedItem } from '@/storage/settings';
 
 import { ContentApp } from './ContentApp';
 import { CONTENT_UI_TAG } from './constants';
@@ -68,6 +69,7 @@ export default defineContentScript({
       'content:ping': () => ({ ready: true }) as const,
       'content:show': () => {
         if (!ui.mounted) ui.mount();
+        void panelMinimizedItem.setValue(false); // bấm icon / Alt+Shift+L = muốn thấy panel đầy đủ
         return undefined;
       },
       // ui.mounted = React root khi panel đang mở, undefined khi đã đóng (✕).

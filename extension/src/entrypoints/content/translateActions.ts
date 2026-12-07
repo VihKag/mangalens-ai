@@ -8,10 +8,14 @@
  *
  * Phase 9.2: vùng nhiều bong bóng (chữ gốc có nhiều đoạn cách dòng trống) → mỗi đoạn một mục
  * `vùng#i`, bản dịch các đoạn nối lại bằng dòng trống (features/translation-overlay/blocks.ts).
+ *
+ * 2026-12-07: cả chuỗi chụp → đọc → dịch là một "lượt" (stores/job.ts): panel hiện tiến trình,
+ * bấm Huỷ thì kết quả về sau bị bỏ.
  */
 import { collapseResults, expandItems } from '@/features/translation-overlay/blocks';
 import { sendToBackground } from '@/messaging/core';
 import { sourceLangItem, targetLangItem, translationStyleItem } from '@/storage/settings';
+import { endJob, isJobLive, joinJob } from '@/stores/job';
 import { freshOcr, useOcr } from '@/stores/ocr';
 import { useRegions } from '@/stores/regions';
 import { useTranslation } from '@/stores/translation';
@@ -33,10 +37,16 @@ export function regionSourceText(regionId: string): string | undefined {
 export async function runTranslate(regionIds: readonly string[], options: { force?: boolean } = {}): Promise<void> {
   const store = useTranslation.getState();
   if (regionIds.length === 0 || store.status.kind === 'working') return;
+  const job = joinJob('translate', regionIds);
+  const fail = (message: string) => {
+    useTranslation.getState().setStatus({ kind: 'error', message });
+    if (job.owner) endJob(job.id, 'error', message);
+  };
 
   // 1. Đọc chữ những vùng chưa có.
   const missingText = regionIds.filter((id) => regionSourceText(id) === undefined);
   if (missingText.length > 0) await runOcr(missingText);
+  if (!isJobLive(job.id)) return; // user bấm Huỷ trong lúc chụp / đọc chữ
 
   // Giữ thứ tự đọc = thứ tự vùng trong danh sách.
   const ordered = useRegions.getState().regions.filter((region) => regionIds.includes(region.id));
@@ -44,7 +54,7 @@ export async function runTranslate(regionIds: readonly string[], options: { forc
     .map((region) => ({ id: region.id, text: regionSourceText(region.id) }))
     .filter((item): item is { id: string; text: string } => item.text !== undefined);
   if (items.length === 0) {
-    store.setStatus({ kind: 'error', message: 'Chưa đọc được chữ của vùng nào để dịch.' });
+    fail('Chưa đọc được chữ của vùng nào để dịch.');
     return;
   }
 
@@ -63,12 +73,10 @@ export async function runTranslate(regionIds: readonly string[], options: { forc
   const lang = isSourceLang(storedLang) ? storedLang : 'ja';
   const targetLang = isTargetLang(storedTarget) ? storedTarget : 'vi';
   if (lang === targetLang) {
-    store.setStatus({
-      kind: 'error',
-      message: `Truyện đang là ${SOURCE_LANG_INFO[lang].label} — chọn ngôn ngữ "Dịch sang" khác.`,
-    });
+    fail(`Truyện đang là ${SOURCE_LANG_INFO[lang].label} — chọn ngôn ngữ "Dịch sang" khác.`);
     return;
   }
+  if (!isJobLive(job.id)) return;
 
   store.setStatus({ kind: 'working', total: items.length });
   try {
@@ -80,6 +88,7 @@ export async function runTranslate(regionIds: readonly string[], options: { forc
       context,
       ...(options.force === true && { force: true }),
     });
+    if (!isJobLive(job.id)) return; // đã huỷ → bỏ bản dịch về muộn
     const merged = collapseResults(
       items.map((item) => item.id),
       result.items,
@@ -97,9 +106,14 @@ export async function runTranslate(regionIds: readonly string[], options: { forc
       });
       ok += 1;
     }
-    useTranslation.getState().setStatus({ kind: 'done', ok, failed: regionIds.length - ok, provider: result.provider });
+    const failed = regionIds.length - ok;
+    useTranslation.getState().setStatus({ kind: 'done', ok, failed, provider: result.provider });
+    if (job.owner) {
+      endJob(job.id, ok === 0 ? 'error' : 'done', `Đã dịch ${ok} vùng (${result.provider})${failed > 0 ? ` · ${failed} vùng chưa có chữ` : ''}`);
+    }
   } catch (err: unknown) {
-    useTranslation.getState().setStatus({ kind: 'error', message: err instanceof Error ? err.message : String(err) });
+    if (!isJobLive(job.id)) return;
+    fail(err instanceof Error ? err.message : String(err));
   }
 }
 

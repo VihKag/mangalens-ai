@@ -16,6 +16,7 @@ export type ShortcutAction =
   | { type: 'translate-all' }
   | { type: 'translate-visible-images' }
   | { type: 'toggle-translations' }
+  | { type: 'toggle-panel' }
   | { type: 'delete-active' }
   | { type: 'nudge'; dx: number; dy: number };
 
@@ -58,6 +59,8 @@ export function matchShortcut(input: KeyInput, context: ShortcutContext): Shortc
     if (input.code === 'KeyH') return { type: 'toggle-translations' };
     // A = "ảnh" (Phase 9.3). Không dùng Alt+Shift+I: Chrome trên Windows dành cho "Báo cáo sự cố".
     if (input.code === 'KeyA') return { type: 'translate-visible-images' };
+    // N = "thu nhỏ" panel (2026-12-07). Alt+Shift+M đã là phím mở popup của extension.
+    if (input.code === 'KeyN') return { type: 'toggle-panel' };
     return null;
   }
   if (input.altKey) return null;

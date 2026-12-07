@@ -14,6 +14,7 @@ import { browser } from 'wxt/browser';
 import '@/assets/styles/content-ui.css';
 import contentUiCss from '@/assets/styles/content-ui.css?inline';
 import { overrideBackgroundHandler, registerHandlers } from '@/messaging/core';
+import { panelMinimizedItem } from '@/storage/settings';
 
 import { ContentApp } from '../content/ContentApp';
 import { CONTENT_UI_TAG } from '../content/constants';
@@ -32,7 +33,10 @@ shadow.append(style);
 let panel: { root: ReactDOM.Root; container: HTMLDivElement } | null = null;
 
 function showPanel(): void {
-  if (panel !== null) return;
+  if (panel !== null) {
+    void panelMinimizedItem.setValue(false); // panel đang thu nhỏ → mở rộng
+    return;
+  }
   const container = document.createElement('div');
   shadow.append(container);
   const root = ReactDOM.createRoot(container);
