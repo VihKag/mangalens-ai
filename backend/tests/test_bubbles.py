@@ -32,6 +32,19 @@ def test_text_in_elliptic_bubble_gets_inner_rect_much_wider_than_text() -> None:
     assert x1 < 180 and x2 > 220  # bao quanh chỗ chữ cũ
 
 
+def test_leftover_specks_do_not_squeeze_the_inner_rect() -> None:
+    """Vết chữ cũ sót lại sau inpaint (chấm xám lấm tấm) đục lỗ mảng loang — vẫn phải ra lòng bong bóng rộng,
+    không bị bóp thành cột hẹp quanh tâm (lỗi thấy trên trang PDF 1800 px)."""
+    image, boxes = page_with_bubble()
+    cleaned = inpaint_text(image, boxes).image
+    rng = np.random.default_rng(3)
+    for x, y in zip(rng.integers(150, 250, 40), rng.integers(90, 210, 40)):
+        if abs(int(x) - 200) > 6:  # chừa tâm cho hạt giống loang
+            cleaned[y : y + 2, x : x + 2] = 190
+    x1, y1, x2, y2 = find_bubbles(cleaned, boxes)[0] or (0, 0, 0, 0)
+    assert x2 - x1 > 120 and y2 - y1 > 80
+
+
 def test_text_on_open_page_or_texture_has_no_bubble() -> None:
     # Nền mở: cả ảnh trắng, chữ ở giữa → không có viền bong bóng.
     open_page = np.full((200, 300, 3), 255, np.uint8)

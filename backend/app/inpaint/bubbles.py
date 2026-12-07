@@ -31,6 +31,15 @@ def _component(image: np.ndarray, seed: tuple[int, int]) -> np.ndarray:
     return mask[1:-1, 1:-1] > 0
 
 
+def _fill_holes(component: np.ndarray) -> np.ndarray:
+    """Lấp lỗ trong mảng loang: vết chữ cũ còn sót (lệch màu > FILL_TOLERANCE) đục lỗ lấm tấm giữa bong bóng,
+    làm hình chữ nhật trong lòng bị bóp thành một cột hẹp. Bong bóng là một mảng liền không lỗ."""
+    contours, _ = cv2.findContours(component.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled = np.zeros(component.shape, np.uint8)
+    cv2.drawContours(filled, contours, -1, 1, thickness=cv2.FILLED)
+    return filled > 0
+
+
 def _covers(component: np.ndarray, box: Box) -> bool:
     x1, y1, x2, y2 = box
     patch = component[y1:y2, x1:x2]
@@ -108,7 +117,7 @@ def find_bubbles(cleaned: np.ndarray, boxes: list[Box]) -> list[Box | None]:
             found.append(None)
             continue
         seed = ((x1 + x2) // 2, (y1 + y2) // 2)
-        component = _component(cleaned, seed)
+        component = _fill_holes(_component(cleaned, seed))
         if not _covers(component, (x1, y1, x2, y2)) or _is_open(component):
             found.append(None)
             continue
