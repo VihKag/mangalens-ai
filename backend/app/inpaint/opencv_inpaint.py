@@ -34,6 +34,9 @@ DIFF_THRESHOLD = 48
 # mép khung chỉ đổi vài lần nên KHÔNG bị tính là lốm đốm.
 NOISY_BORDER = 0.08
 INPAINT_RADIUS = 3
+# Nới mask quanh nét chữ: 5 % cạnh ngắn khung dòng (dòng chữ cao 40 px → 2 px; 125 px → 6 px).
+DILATE_RATIO = 0.05
+MIN_DILATE_PX = 2
 # Mực chữ = lệch nền ≥ 50 % mức lệch đậm nhất trong khung.
 INK_RATIO = 0.5
 # Mảng chạm mép khung có < 50 % pixel nằm trong khung OCR gốc → không phải chữ.
@@ -198,14 +201,17 @@ def _build_mask(image: np.ndarray, boxes: list[Box]) -> tuple[np.ndarray, tuple[
         else:
             inner = (box_left - left, box_top - top, box_right - left, box_bottom - top)
             strokes, kept = _ink_strokes(diff, inner)
-            mask[top:bottom, left:right][strokes] = 255
+            # Nới nét chữ để ăn viền răng cưa + bóng mờ quanh nét. Viền mờ dày theo cỡ chữ
+            # (trang PDF vẽ ở 1800 px có viền mờ dày gấp ~3 lần ảnh chụp màn hình) → bán kính
+            # tỉ lệ với cạnh ngắn khung dòng, ít nhất 2 px như trước (2026-12-07).
+            radius = max(MIN_DILATE_PX, round(short_side * DILATE_RATIO))
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+            grown = cv2.dilate(strokes.astype(np.uint8) * 255, kernel)
+            mask[top:bottom, left:right] |= grown
             protect[top:bottom, left:right] |= kept
             border_colors.append(_border(image[top:bottom, left:right]))
 
     if mask.any():
-        # Nới mask 2 px (ăn viền răng cưa + bóng mờ quanh nét chữ).
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-        mask = cv2.dilate(mask, kernel, iterations=2)
         mask[protect] = 0  # viền bong bóng / nét không phải chữ: không tô lại
 
     if border_colors:

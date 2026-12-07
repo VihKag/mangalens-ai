@@ -36,6 +36,17 @@ def test_text_on_flat_background_is_removed() -> None:
     assert 0 < result.mask_ratio < 0.1
 
 
+def test_upscaled_text_leaves_no_ghost_strokes() -> None:
+    # Trang PDF vẽ ở 1800 px = ảnh phóng to ~3 lần: viền răng cưa của chữ dày ~3 lần.
+    # Nới mask cố định 2 px để lại "bóng ma" nét chữ mờ (làm hỏng cả bước tìm bong bóng).
+    small, (x1, y1, x2, y2) = bubble((250, 250, 250))
+    image = cv2.resize(small, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+    box = (x1 * 3, y1 * 3, x2 * 3, y2 * 3)
+    result = inpaint_text(image, [box])
+    diff = np.abs(result.image[box[1] : box[3], box[0] : box[2]].astype(int) - 250)
+    assert diff.max() <= 16
+
+
 def test_pixels_outside_boxes_are_untouched() -> None:
     image, box = bubble()
     cv2.circle(image, (20, 20), 8, (0, 0, 255), -1)  # chi tiết ngoài khung chữ
