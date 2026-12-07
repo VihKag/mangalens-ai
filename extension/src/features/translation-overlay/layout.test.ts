@@ -59,6 +59,20 @@ describe('fitText', () => {
     expect(result).toEqual({ fontSize: 40, lines: ['xin', 'chào'], overflow: false });
   });
 
+  it('bong bóng hẹp: chọn cỡ nhỏ hơn để không bẻ từ theo ký tự', () => {
+    // Khung 40×200: "muộn" ở cỡ 20 rộng 40 — vừa; cỡ lớn hơn chỉ vừa cao khi bẻ thành ký tự.
+    const result = fitText('muộn rồi đấy', 40, 200, measure, { minFontSize: 8, maxFontSize: 60, lineHeight: 1 });
+    expect(result.lines).toEqual(['muộn', 'rồi', 'đấy']);
+    expect(result.fontSize).toBe(20);
+    expect(result.overflow).toBe(false);
+  });
+
+  it('từ quá dài cho mọi cỡ → vẫn cắt theo ký tự thay vì tràn', () => {
+    const result = fitText('aaaaaaaaaaaaaaaaaaaa', 20, 200, measure, { minFontSize: 8, maxFontSize: 40, lineHeight: 1 });
+    expect(result.overflow).toBe(false);
+    expect(result.lines.length).toBeGreaterThan(1);
+  });
+
   it('không vừa cả cỡ nhỏ nhất → overflow', () => {
     const result = fitText('một câu rất dài không thể vừa', 20, 10, measure, {
       minFontSize: 8,

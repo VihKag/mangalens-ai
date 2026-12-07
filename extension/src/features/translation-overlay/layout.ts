@@ -134,7 +134,11 @@ export function wrapText(text: string, maxWidth: number, fontSize: number, measu
   return lines;
 }
 
-/** Cỡ chữ nguyên lớn nhất trong [min, max] mà chữ (đã ngắt dòng) vừa khung width × height. */
+/**
+ * Cỡ chữ nguyên lớn nhất trong [min, max] mà chữ (đã ngắt dòng) vừa khung width × height.
+ * Ưu tiên cỡ giữ nguyên từng từ (bong bóng hẹp: "Muộn" không bị bẻ thành "M/u/ộ/n");
+ * chỉ cắt từ theo ký tự khi không cỡ nào giữ được.
+ */
 export function fitText(
   text: string,
   width: number,
@@ -142,6 +146,22 @@ export function fitText(
   measure: MeasureText,
   options: FitOptions = DEFAULT_FIT,
 ): FittedText {
+  const words = text.split(/\s+/).filter((word) => word !== '');
+  const best = largestFit(text, width, height, measure, options, words) ?? largestFit(text, width, height, measure, options, []);
+  if (best !== null) return best;
+  const smallest = options.minFontSize;
+  return { fontSize: smallest, lines: wrapText(text, width, smallest, measure), overflow: true };
+}
+
+/** Tìm nhị phân cỡ lớn nhất vừa khung; `wholeWords` không rỗng → mọi từ trong đó phải nằm gọn một dòng. */
+function largestFit(
+  text: string,
+  width: number,
+  height: number,
+  measure: MeasureText,
+  options: FitOptions,
+  wholeWords: readonly string[],
+): FittedText | null {
   let low = options.minFontSize;
   let high = Math.min(options.maxFontSize, Math.floor(height / options.lineHeight));
   let best: FittedText | null = null;
@@ -150,16 +170,15 @@ export function fitText(
     const lines = wrapText(text, width, mid, measure);
     const fitsWidth = lines.every((line) => measure(line, mid) <= width);
     const fitsHeight = lines.length * mid * options.lineHeight <= height;
-    if (fitsWidth && fitsHeight) {
+    const keepsWords = wholeWords.every((word) => measure(word, mid) <= width);
+    if (fitsWidth && fitsHeight && keepsWords) {
       best = { fontSize: mid, lines, overflow: false };
       low = mid + 1;
     } else {
       high = mid - 1;
     }
   }
-  if (best !== null) return best;
-  const smallest = options.minFontSize;
-  return { fontSize: smallest, lines: wrapText(text, width, smallest, measure), overflow: true };
+  return best;
 }
 
 function clamp01(value: number): number {
