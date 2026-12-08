@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser';
 
 import { activateTab } from '@/background/activateTab';
 import { captureRegions } from '@/background/captureRegion';
+import { fetchImage } from '@/background/fetchImage';
 import { checkBackendHealth } from '@/background/healthCheck';
 import { inpaintImage } from '@/background/inpaint';
 import { ocrImage } from '@/background/ocr';
@@ -29,6 +30,7 @@ export default defineBackground(() => {
     'bg:ocrImage': (request) => ocrImage(request),
     'bg:translate': (request) => translate(request),
     'bg:inpaint': (request) => inpaintImage(request),
+    'bg:fetchImage': (request) => fetchImage(request),
     'bg:openPdf': async ({ url }, sender) => {
       if (sender.tab?.id === undefined) throw new Error('Không xác định được tab PDF.');
       await openPdfViewer(sender.tab.id, url);

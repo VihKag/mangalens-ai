@@ -7,6 +7,7 @@
  *
  * Mọi lỗi đều đổi thành câu tiếng Việt dễ hiểu để hiện thẳng lên panel.
  */
+import { ocrCacheKey, readOcrCache, writeOcrCache } from '@/lib/ocrCache';
 import type { OcrImageRequest, OcrResult } from '@/messaging/protocol';
 
 import { backendFetch, readDetail } from './backendClient';
@@ -47,7 +48,30 @@ export function isOcrResult(value: unknown): value is OcrResult {
   );
 }
 
+/**
+ * OCR có cache (2026-12-08): đúng ảnh này (từng byte) + ngôn ngữ này đã đọc rồi → trả ngay.
+ * Cache hỏng / đầy chỉ làm mất tốc độ, không làm hỏng việc đọc chữ → lỗi cache bị bỏ qua.
+ */
 export async function ocrImage(request: OcrImageRequest): Promise<OcrResult> {
+  const key = await ocrCacheKey(request.lang, request.dataUrl);
+  const cached = await readOcrCache(key).catch(() => undefined);
+  if (cached !== undefined) return cached;
+  // Cùng ảnh đang được đọc (vd. dịch trước đang chạy thì user bấm dịch) → chờ chung, không gửi 2 lần.
+  const running = inflight.get(key);
+  if (running !== undefined) return running;
+  const task = ocrFromBackend(request)
+    .then(async (result) => {
+      await writeOcrCache(key, result).catch((err: unknown) => console.warn('[MangaLens] OCR cache write failed', err));
+      return result;
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, task);
+  return task;
+}
+
+const inflight = new Map<string, Promise<OcrResult>>();
+
+async function ocrFromBackend(request: OcrImageRequest): Promise<OcrResult> {
   // data URL → Blob: fetch() đọc được cả "data:image/png;base64,…" (không ra mạng).
   const image = await (await fetch(request.dataUrl)).blob();
 

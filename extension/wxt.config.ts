@@ -63,6 +63,11 @@ export default defineConfig({
     // Dùng 127.0.0.1 thay vì localhost để tránh Windows phân giải sang IPv6 (::1).
     host_permissions: ['http://127.0.0.1/*'],
 
+    // 2026-12-08: dịch cả ảnh + dịch trước cần đọc FILE ảnh truyện; ảnh thường nằm trên CDN khác origin
+    // (CORS chặn content script). Quyền TUỲ CHỌN: không xin lúc cài, user tự bật ở trang Cài đặt
+    // (Chrome hỏi lại). Chưa bật → vẫn dịch bằng chụp màn hình như cũ.
+    optional_host_permissions: ['<all_urls>'],
+
     // Phím tắt. Nhấn phím tắt cũng cấp activeTab giống như bấm icon.
     // Lưu ý: Chrome chỉ đọc suggested_key lúc CÀI LẦN ĐẦU → thêm phím mới phải
     // gỡ + load lại extension, hoặc tự gán ở chrome://extensions/shortcuts.

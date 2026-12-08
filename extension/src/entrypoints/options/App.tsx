@@ -10,16 +10,18 @@ import {
   backendUrlItem,
   displayModeItem,
   glossaryItem,
+  prefetchCountItem,
   resetAllSettings,
   sourceLangItem,
   targetLangItem,
   translationStyleItem,
 } from '@/storage/settings';
-import { isDisplayMode, isSourceLang, isTargetLang, isTranslationStyle } from '@/types/settings';
+import { isDisplayMode, isPrefetchCount, isSourceLang, isTargetLang, isTranslationStyle } from '@/types/settings';
 
 import { BackendUrlField } from './components/BackendUrlField';
 import { DisplayModeField } from './components/DisplayModeField';
 import { GlossaryField } from './components/GlossaryField';
+import { PrefetchField } from './components/PrefetchField';
 import { SettingsSection } from './components/SettingsSection';
 
 /**
@@ -33,6 +35,7 @@ function App() {
   const sourceLang = useStorageItem(sourceLangItem, isSourceLang);
   const targetLang = useStorageItem(targetLangItem, isTargetLang);
   const glossary = useStorageItem(glossaryItem);
+  const prefetchCount = useStorageItem(prefetchCountItem, isPrefetchCount);
   const [resetError, setResetError] = useState<string | null>(null);
 
   const isLoaded = style.isLoaded && displayMode.isLoaded && backendUrl.isLoaded && sourceLang.isLoaded && targetLang.isLoaded;
@@ -92,6 +95,14 @@ function App() {
           value={displayMode.value}
           onChange={(next) => void displayMode.setValue(next)}
           disabled={!isLoaded}
+        />
+      </SettingsSection>
+
+      <SettingsSection title="Tốc độ" description="Bớt chờ khi đọc: dịch sẵn trang kế tiếp, đọc thẳng file ảnh.">
+        <PrefetchField
+          value={prefetchCount.value}
+          onChange={(next) => void prefetchCount.setValue(next)}
+          disabled={!prefetchCount.isLoaded}
         />
       </SettingsSection>
 

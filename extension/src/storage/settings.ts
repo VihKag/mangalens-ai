@@ -14,6 +14,7 @@ import { DEFAULT_BACKEND_URL } from '@/lib/backendUrl';
 import type { SourceLang, TargetLang } from '@/messaging/protocol';
 import {
   DEFAULT_DISPLAY_MODE,
+  DEFAULT_PREFETCH_COUNT,
   DEFAULT_SOURCE_LANG,
   DEFAULT_TARGET_LANG,
   DEFAULT_TRANSLATION_STYLE,
@@ -72,6 +73,15 @@ export const panelMinimizedItem = storage.defineItem<boolean>('local:panelMinimi
   version: 1,
 });
 
+/**
+ * Dịch trước (2026-12-08): sau lần dịch đầu tiên trên trang, tự dịch thêm N ảnh kế tiếp trong lúc
+ * user đang đọc → cuộn tới là có bản dịch. 0 = tắt. Mỗi ảnh tốn một lượt OCR + một request dịch.
+ */
+export const prefetchCountItem = storage.defineItem<number>('sync:prefetchCount', {
+  fallback: DEFAULT_PREFETCH_COUNT,
+  version: 1,
+});
+
 /** Xoá toàn bộ settings → mọi item quay về `fallback`. */
 export async function resetAllSettings(): Promise<void> {
   await Promise.all([
@@ -81,5 +91,6 @@ export async function resetAllSettings(): Promise<void> {
     sourceLangItem.removeValue(),
     targetLangItem.removeValue(),
     inpaintTextItem.removeValue(),
+    prefetchCountItem.removeValue(),
   ]);
 }

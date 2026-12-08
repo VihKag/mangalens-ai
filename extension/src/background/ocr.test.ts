@@ -90,6 +90,26 @@ describe('ocrImage', () => {
   });
 });
 
+describe('ocrImage — cache', () => {
+  it('cùng ảnh + cùng ngôn ngữ → lần 2 không gọi backend; khác ngôn ngữ → gọi lại', async () => {
+    const calls = mockBackend(async () => json(200, GOOD_RESULT));
+    await ocrImage({ dataUrl: PNG_DATA_URL, lang: 'ko' });
+    expect(await ocrImage({ dataUrl: PNG_DATA_URL, lang: 'ko' })).toEqual(GOOD_RESULT);
+    expect(calls).toHaveLength(1);
+    await ocrImage({ dataUrl: PNG_DATA_URL, lang: 'ja' });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('lỗi không được cache → lần sau gọi backend lại', async () => {
+    let fail = true;
+    const calls = mockBackend(async () => (fail ? json(500, { detail: 'x' }) : json(200, GOOD_RESULT)));
+    await expect(ocrImage({ dataUrl: PNG_DATA_URL, lang: 'ko' })).rejects.toThrow();
+    fail = false;
+    expect(await ocrImage({ dataUrl: PNG_DATA_URL, lang: 'ko' })).toEqual(GOOD_RESULT);
+    expect(calls).toHaveLength(2);
+  });
+});
+
 describe('isOcrResult', () => {
   it('chấp nhận đúng định dạng, từ chối box thiếu phần tử', () => {
     expect(isOcrResult(GOOD_RESULT)).toBe(true);

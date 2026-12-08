@@ -12,6 +12,7 @@ import { CaptureLightbox } from './components/CaptureLightbox';
 import { ImageHighlights } from './components/ImageHighlights';
 import { JobProgress } from './components/JobProgress';
 import { MiniPanel } from './components/MiniPanel';
+import { PrefetchStatus } from './components/PrefetchStatus';
 import { RegionControls } from './components/RegionControls';
 import { RegionOverlay } from './components/RegionOverlay';
 import { ScanSummary } from './components/ScanSummary';
@@ -19,6 +20,7 @@ import { SelectionControls } from './components/SelectionControls';
 import { TranslationOverlay } from './components/TranslationOverlay';
 import { isOwnUi } from './constants';
 import { useImageScan } from './useImageScan';
+import { usePrefetchTriggers } from './usePrefetchTriggers';
 import { useRegionShortcuts } from './useRegionShortcuts';
 
 interface ContentAppProps {
@@ -40,6 +42,7 @@ export function ContentApp({ onClose }: ContentAppProps) {
   // Content script cũng đọc được chrome.storage → dùng lại đúng hook của popup.
   const style = useStorageItem(translationStyleItem, isTranslationStyle);
   const scan = useImageScan();
+  usePrefetchTriggers();
   useRegionShortcuts();
   const isPicking = useImageSelection((state) => state.isPicking);
   const isDrawing = useRegions((state) => state.isDrawing);
@@ -114,6 +117,7 @@ export function ContentApp({ onClose }: ContentAppProps) {
               </button>
             </div>
             <JobProgress />
+            <PrefetchStatus />
           </div>
 
           <div className="min-h-0 overflow-y-auto px-4 pb-4">

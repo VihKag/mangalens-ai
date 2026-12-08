@@ -6,6 +6,8 @@
  *   2. Mỗi ảnh → một vùng = phần ảnh đang nhìn thấy (features/region-selection/wholeImage.ts),
  *      xếp trên → dưới, trái → phải; đã có vùng gần trùng thì dùng lại (bấm lại = dịch lại từ cache).
  *   3. runTranslate: tự chụp → OCR (gom bong bóng, thứ tự đọc — 9.1) → dịch từng bong bóng (9.2).
+ *
+ * 2026-12-08: ảnh đọc được file gốc → vùng = CẢ ảnh, pixel lấy từ file (fullImageActions.ts).
  */
 import { getImageElement } from '@/features/image-detection/imageRegistry';
 import { getVisibleBox } from '@/features/image-selection/visibleRect';
@@ -15,6 +17,7 @@ import { failJob, useJob } from '@/stores/job';
 import { nextRegionId, useRegions } from '@/stores/regions';
 import { useTranslation } from '@/stores/translation';
 
+import { prepareFullImageRegion } from './fullImageActions';
 import { runTranslate } from './translateActions';
 
 interface Candidate {
@@ -52,6 +55,13 @@ export async function translateVisibleImages(): Promise<void> {
 
   const regionIds: string[] = [];
   for (const candidate of candidates) {
+    // 2026-12-08: đọc được file ảnh → dịch TRỌN ảnh từ file (nét hơn, không chụp màn hình, cache OCR được;
+    // ảnh đã được dịch trước thì dùng luôn). Không được → phần đang thấy, chụp màn hình như cũ.
+    const full = await prepareFullImageRegion(candidate.imageId);
+    if (full !== null) {
+      regionIds.push(full);
+      continue;
+    }
     const store = useRegions.getState();
     const existing = store.regions.find((region) => region.imageId === candidate.imageId && isSameRect(region, candidate.rect));
     if (existing !== undefined) {

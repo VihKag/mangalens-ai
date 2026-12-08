@@ -186,6 +186,11 @@ export interface ProtocolMap {
   'bg:translate': { request: TranslateRequest; response: TranslateResult };
   /** Xoá chữ gốc trong ảnh vùng: background gửi backend POST /inpaint (Phase 8.2). */
   'bg:inpaint': { request: InpaintRequest; response: InpaintResult };
+  /**
+   * Đọc file ảnh truyện khi content script bị CORS chặn (2026-12-08). Chỉ đọc được ảnh ở origin
+   * extension có quyền (tab đang kích hoạt, hoặc user đã cho quyền "đọc ảnh mọi trang").
+   */
+  'bg:fetchImage': { request: { url: string }; response: { dataUrl: string } };
 
   'content:ping': { request: undefined; response: { ready: true } };
   'content:show': { request: undefined; response: undefined };

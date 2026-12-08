@@ -88,3 +88,11 @@ export const TARGET_LANG_INFO: Record<TargetLang, { label: string }> = {
 export function isTargetLang(value: unknown): value is TargetLang {
   return typeof value === 'string' && (TARGET_LANGS as readonly string[]).includes(value);
 }
+
+/** Số ảnh dịch trước (2026-12-08). */
+export const PREFETCH_COUNT_OPTIONS = [0, 1, 2, 3, 5] as const;
+export const DEFAULT_PREFETCH_COUNT = 2;
+
+export function isPrefetchCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 10;
+}
