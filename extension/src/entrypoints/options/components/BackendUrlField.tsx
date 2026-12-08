@@ -88,7 +88,9 @@ export function BackendUrlField({ value, onSave, disabled = false }: BackendUrlF
         ) : savedAt !== null ? (
           <span className="text-emerald-600">Đã lưu ✓</span>
         ) : (
-          <span className="text-slate-500">Mặc định: {DEFAULT_BACKEND_URL} (backend Python ở Phase 4).</span>
+          <span className="text-slate-500">
+            Mặc định: {DEFAULT_BACKEND_URL} (backend trên máy). Trên cloud: https://&lt;tài-khoản&gt;-mangalens.hf.space
+          </span>
         )}
       </p>
     </form>

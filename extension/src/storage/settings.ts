@@ -38,6 +38,15 @@ export const backendUrlItem = storage.defineItem<string>('sync:backendUrl', {
   version: 1,
 });
 
+/**
+ * Token của backend trên cloud (header X-MangaLens-Token, D49). Lưu `local:` (chỉ máy này, không
+ * đồng bộ qua tài khoản Chrome); rỗng = không gửi.
+ */
+export const backendTokenItem = storage.defineItem<string>('local:backendToken', {
+  fallback: '',
+  version: 1,
+});
+
 export const sourceLangItem = storage.defineItem<SourceLang>('sync:sourceLang', {
   fallback: DEFAULT_SOURCE_LANG,
   version: 1,
@@ -88,6 +97,7 @@ export async function resetAllSettings(): Promise<void> {
     translationStyleItem.removeValue(),
     displayModeItem.removeValue(),
     backendUrlItem.removeValue(),
+    backendTokenItem.removeValue(),
     sourceLangItem.removeValue(),
     targetLangItem.removeValue(),
     inpaintTextItem.removeValue(),

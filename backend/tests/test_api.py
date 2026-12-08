@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.security import CLIENT_HEADER, CLIENT_HEADER_VALUE
+from app.security import CLIENT_HEADER, CLIENT_HEADER_VALUE, SecuritySettings
 from app.translate.service import Translator
 
 # TestClient mặc định gửi Host "testserver" → phải đặt base_url là 127.0.0.1 cho khớp TrustedHost.
@@ -22,7 +22,7 @@ class NoOcrEngine:
 
 
 def make_client() -> TestClient:
-    app: FastAPI = create_app(ocr_engine=NoOcrEngine(), translator=Translator([]))
+    app: FastAPI = create_app(ocr_engine=NoOcrEngine(), translator=Translator([]), security=SecuritySettings())
 
     # Endpoint giả, để kiểm tra lớp bảo vệ trước khi có /ocr thật (Phase 4.3).
     @app.post("/_test/protected")

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 
-import { CLIENT_HEADER, CLIENT_HEADER_VALUE } from './backendClient';
+import { backendTokenItem, backendUrlItem } from '@/storage/settings';
+
+import { CLIENT_HEADER, CLIENT_HEADER_VALUE, TOKEN_HEADER } from './backendClient';
 import { checkBackendHealth } from './healthCheck';
 
 /** Thay fetch toàn cục bằng hàm giả trả về `body` với mã `status`. */
@@ -50,5 +52,23 @@ describe('checkBackendHealth', () => {
     const result = await checkBackendHealth();
     expect(result.status).toBe('offline');
     expect(result.error).toContain('backend chưa chạy');
+  });
+
+  it('backend trên Space: gửi token đã lưu; backend báo token sai → offline kèm hướng dẫn', async () => {
+    await backendUrlItem.setValue('https://vika-mangalens.hf.space');
+    await backendTokenItem.setValue('  s3cret-token-0123456789 ');
+    const fetchMock = mockFetch(200, { status: 'ok', service: 'mangalens-backend', version: '0.1.0', auth: 'invalid' });
+    const result = await checkBackendHealth();
+
+    expect(result.url).toBe('https://vika-mangalens.hf.space/health');
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get(TOKEN_HEADER)).toBe('s3cret-token-0123456789');
+    expect(result.status).toBe('offline');
+    expect(result.error).toContain('token');
+  });
+
+  it('chưa có token → không gửi header token', async () => {
+    const fetchMock = mockFetch(200, { status: 'ok', service: 'mangalens-backend', auth: 'not-required' });
+    expect((await checkBackendHealth()).status).toBe('online');
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).has(TOKEN_HEADER)).toBe(false);
   });
 });

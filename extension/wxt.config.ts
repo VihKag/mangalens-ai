@@ -61,7 +61,8 @@ export default defineConfig({
 
     // Backend Python chạy local (Phase 4). Không ghi port → khớp mọi port.
     // Dùng 127.0.0.1 thay vì localhost để tránh Windows phân giải sang IPv6 (::1).
-    host_permissions: ['http://127.0.0.1/*'],
+    // 2026-12-08 (D49): backend trên Hugging Face Space (https://<tài-khoản>-<space>.hf.space).
+    host_permissions: ['http://127.0.0.1/*', 'https://*.hf.space/*'],
 
     // 2026-12-08: dịch cả ảnh + dịch trước cần đọc FILE ảnh truyện; ảnh thường nằm trên CDN khác origin
     // (CORS chặn content script). Quyền TUỲ CHỌN: không xin lúc cài, user tự bật ở trang Cài đặt

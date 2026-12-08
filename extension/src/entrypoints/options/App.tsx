@@ -5,8 +5,9 @@ import { SourceLangSelect } from '@/components/settings/SourceLangSelect';
 import { StyleSelect } from '@/components/settings/StyleSelect';
 import { TargetLangSelect } from '@/components/settings/TargetLangSelect';
 import { useStorageItem } from '@/hooks/useStorageItem';
-import { isValidBackendUrl } from '@/lib/backendUrl';
+import { isCloudBackendUrl, isValidBackendUrl } from '@/lib/backendUrl';
 import {
+  backendTokenItem,
   backendUrlItem,
   displayModeItem,
   glossaryItem,
@@ -18,6 +19,7 @@ import {
 } from '@/storage/settings';
 import { isDisplayMode, isPrefetchCount, isSourceLang, isTargetLang, isTranslationStyle } from '@/types/settings';
 
+import { BackendTokenField } from './components/BackendTokenField';
 import { BackendUrlField } from './components/BackendUrlField';
 import { DisplayModeField } from './components/DisplayModeField';
 import { GlossaryField } from './components/GlossaryField';
@@ -32,6 +34,7 @@ function App() {
   const style = useStorageItem(translationStyleItem, isTranslationStyle);
   const displayMode = useStorageItem(displayModeItem, isDisplayMode);
   const backendUrl = useStorageItem(backendUrlItem, isValidBackendUrl);
+  const backendToken = useStorageItem(backendTokenItem);
   const sourceLang = useStorageItem(sourceLangItem, isSourceLang);
   const targetLang = useStorageItem(targetLangItem, isTargetLang);
   const glossary = useStorageItem(glossaryItem);
@@ -108,9 +111,15 @@ function App() {
 
       <SettingsSection
         title="Backend"
-        description="Server Python chạy trên máy bạn, làm OCR và gọi AI dịch. API key nằm ở backend, không lưu trong extension."
+        description="Server Python làm OCR và gọi AI dịch: chạy trên máy bạn, hoặc trên Hugging Face Space của bạn (cần token). API key nằm ở backend, không lưu trong extension."
       >
         <BackendUrlField value={backendUrl.value} onSave={backendUrl.setValue} disabled={!isLoaded} />
+        <BackendTokenField
+          value={backendToken.value}
+          onSave={backendToken.setValue}
+          required={isCloudBackendUrl(backendUrl.value)}
+          disabled={!backendToken.isLoaded}
+        />
       </SettingsSection>
 
       <footer className="flex items-center justify-between border-t border-slate-200 pt-4 text-xs text-slate-500">

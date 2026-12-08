@@ -1,12 +1,16 @@
+import { isCloudBackendUrl } from '@/lib/backendUrl';
 import type { HealthCheckResult } from '@/messaging/protocol';
+import { backendUrlItem } from '@/storage/settings';
 
 import { backendFetch } from './backendClient';
 
 const TIMEOUT_MS = 3000;
+/** Space miễn phí ngủ khi lâu không dùng; mạng xa hơn máy local. */
+const CLOUD_TIMEOUT_MS = 15000;
 /** Giá trị `service` mà backend MangaLens trả về ở /health (backend/app/api/health.py). */
 const EXPECTED_SERVICE = 'mangalens-backend';
 
-function isMangaLensHealth(body: unknown): body is { service: string; version?: string } {
+function isMangaLensHealth(body: unknown): body is { service: string; version?: string; auth?: string } {
   return typeof body === 'object' && body !== null && (body as { service?: unknown }).service === EXPECTED_SERVICE;
 }
 
@@ -21,12 +25,13 @@ function isMangaLensHealth(body: unknown): body is { service: string; version?: 
 export async function checkBackendHealth(): Promise<HealthCheckResult> {
   const startedAt = performance.now();
   let url = '';
+  const timeoutMs = isCloudBackendUrl(await backendUrlItem.getValue()) ? CLOUD_TIMEOUT_MS : TIMEOUT_MS;
 
   try {
     const result = await backendFetch('/health', {
       method: 'GET',
       cache: 'no-store',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     url = result.url;
     const { response } = result;
@@ -41,6 +46,9 @@ export async function checkBackendHealth(): Promise<HealthCheckResult> {
     if (!isMangaLensHealth(body)) {
       return { status: 'offline', url, error: 'Cổng này đang chạy chương trình khác, không phải backend MangaLens' };
     }
+    if (body.auth === 'invalid') {
+      return { status: 'offline', url, error: 'Backend cần token: nhập đúng token trong ⚙ Cài đặt › Backend' };
+    }
     return {
       status: 'online',
       url,
@@ -52,7 +60,7 @@ export async function checkBackendHealth(): Promise<HealthCheckResult> {
     return {
       status: 'offline',
       url,
-      error: isTimeout ? `Quá ${TIMEOUT_MS / 1000}s không phản hồi` : 'Không kết nối được (backend chưa chạy?)',
+      error: isTimeout ? `Quá ${timeoutMs / 1000}s không phản hồi` : 'Không kết nối được (backend chưa chạy?)',
     };
   }
 }
